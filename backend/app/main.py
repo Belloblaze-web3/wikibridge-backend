@@ -25,6 +25,10 @@ app.add_middleware(
 
 service = create_report_service()
 
+@app.get("/__debug/test")
+async def debug_test():
+    return {"ok": True}
+
 # Serve frontend in production
 _base = Path(__file__).resolve().parent
 candidates = [
