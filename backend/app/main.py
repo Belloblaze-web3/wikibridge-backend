@@ -39,10 +39,10 @@ async def debug_version():
 async def debug_test():
     return {"ok": True, "commit": GIT_COMMIT}
 
-# Serve frontend in production (v3 - cache bust)
+# Serve frontend in production (v4 - correct parent)
 _base = Path(__file__).resolve().parent
 candidates = [
-    _base.parents[2] / "frontend" / "dist",   # Docker: /app/frontend/dist
+    _base.parents[1] / "frontend" / "dist",   # Docker: /app/frontend/dist
     Path.cwd() / "frontend" / "dist",         # Local dev: repo_root/frontend/dist
 ]
 frontend_dist = next((p for p in candidates if p.exists()), None)
