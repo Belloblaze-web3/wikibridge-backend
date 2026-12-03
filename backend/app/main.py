@@ -50,6 +50,16 @@ except Exception:
 async def debug_version():
     return {"commit": GIT_COMMIT}
 
+@app.get("/__debug/db")
+async def debug_db():
+    from app.database import engine, SessionLocal
+    return {
+        "database_url_set": bool(database_url),
+        "database_url_preview": database_url[:30] + "..." if database_url else None,
+        "engine_created": engine is not None,
+        "sessionlocal_created": SessionLocal is not None,
+    }
+
 @app.get("/__debug/test")
 async def debug_test():
     return {"ok": True, "commit": GIT_COMMIT}
