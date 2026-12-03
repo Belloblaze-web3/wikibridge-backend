@@ -1,0 +1,226 @@
+import React from 'react'
+import { Link, useLocation, NavLink } from 'react-router-dom'
+import { Button } from './Button'
+import { useTheme } from '../context/ThemeContext'
+
+const navigation = [
+  { name: 'Dashboard', href: '/', icon: DashboardIcon },
+  { name: 'Create Report', href: '/create', icon: PlusIcon },
+  { name: 'Reports', href: '/reports', icon: FolderIcon },
+  { name: 'Phabricator Tasks', href: '/phabricator', icon: BugIcon, tourId: 'phabricator' },
+  { name: 'Learn', href: '/learn', icon: LearnIcon, tourId: 'learn' },
+  { name: 'Settings', href: '/settings', icon: SettingsIcon },
+]
+
+function DashboardIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="3" width="7" height="7" rx="1" />
+      <rect x="14" y="3" width="7" height="7" rx="1" />
+      <rect x="3" y="14" width="7" height="7" rx="1" />
+      <rect x="14" y="14" width="7" height="7" rx="1" />
+    </svg>
+  )
+}
+
+function PlusIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <line x1="12" y1="5" x2="12" y2="19" />
+      <line x1="5" y1="12" x2="19" y2="12" />
+    </svg>
+  )
+}
+
+function FolderIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
+    </svg>
+  )
+}
+
+function BugIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
+      <line x1="12" y1="4" x2="12" y2="6" />
+      <line x1="12" y1="18" x2="12" y2="20" />
+    </svg>
+  )
+}
+
+function SettingsIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+    </svg>
+  )
+}
+
+function LearnIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+      <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+    </svg>
+  )
+}
+
+function ChevronLeftIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <polyline points="15 18 9 12 15 6" />
+    </svg>
+  )
+}
+
+function ChevronRightIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <polyline points="9 18 15 12 9 6" />
+    </svg>
+  )
+}
+
+function SunIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="5" />
+      <line x1="12" y1="1" x2="12" y2="3" />
+      <line x1="12" y1="21" x2="12" y2="23" />
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+      <line x1="1" y1="12" x2="3" y2="12" />
+      <line x1="21" y1="12" x2="23" y2="12" />
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+    </svg>
+  )
+}
+
+function MoonIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+    </svg>
+  )
+}
+
+interface SidebarProps {
+  isMobileOpen: boolean
+  onMobileToggle: () => void
+  onMobileClose: () => void
+}
+
+export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen, onMobileToggle, onMobileClose }) => {
+  const location = useLocation()
+  const { theme, toggleTheme } = useTheme()
+
+  return (
+    <>
+      {/* Mobile overlay */}
+      <div
+        className={`sidebar-overlay ${isMobileOpen ? 'visible' : ''} lg:hidden`}
+        onClick={onMobileClose}
+        aria-hidden="true"
+      />
+
+      <aside
+        className="sidebar"
+        aria-label="Main navigation"
+      >
+        <div className="flex flex-col h-full">
+          {/* Logo & Toggle */}
+          <div className="flex items-center justify-between px-4 py-3 border-b border-border-light" style={{ minHeight: '72px' }}>
+            <Link to="/" className="flex items-center" aria-label="WikiScope Home">
+              <img src="/WikiScope.png" alt="WikiScope" style={{ height: '48px', width: 'auto', borderRadius: '10px', objectFit: 'contain', display: 'block' }} className="flex-shrink-0" />
+            </Link>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="lg:hidden"
+              onClick={onMobileToggle}
+              aria-label={isMobileOpen ? 'Close sidebar' : 'Open sidebar'}
+            >
+              {isMobileOpen ? <ChevronLeftIcon className="h-6 w-6" /> : <ChevronRightIcon className="h-6 w-6" />}
+            </Button>
+          </div>
+
+          {/* Navigation */}
+          <nav className="flex-1 py-4 px-2 overflow-y-auto" aria-label="Navigation" data-tour="sidebar">
+            <ul className="space-y-1" role="list">
+              {navigation.map((item) => {
+                const isActive = location.pathname === item.href || (item.href !== '/' && location.pathname.startsWith(item.href))
+                return (
+                  <li key={item.name}>
+                    <NavLink
+                      to={item.href}
+                      className={({ isActive: active }) => `
+                        nav-link ${active ? 'active' : ''}
+                      `}
+                      aria-current={isActive ? 'page' : undefined}
+                      data-tour={item.tourId}
+                    >
+                      <item.icon className="nav-icon h-6 w-6" aria-hidden="true" />
+                      <span className="nav-text">
+                        {item.name}
+                      </span>
+                    </NavLink>
+                  </li>
+                )
+              })}
+            </ul>
+          </nav>
+
+          {/* Footer - Theme Toggle */}
+          <div className="p-4 border-t border-border-light">
+            <div className="flex items-center justify-between">
+              <span className="sidebar-section-title" style={{
+                fontSize: '12px',
+                fontWeight: 500,
+                color: 'var(--color-text-muted)',
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+              }}>
+                Appearance
+              </span>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={toggleTheme}
+                aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+                title={theme === 'light' ? 'Dark mode' : 'Light mode'}
+                data-tour="theme-toggle"
+              >
+                {theme === 'light' ? (
+                  <MoonIcon className="h-6 w-6 transition-transform hover:rotate-90" />
+                ) : (
+                  <SunIcon className="h-6 w-6 transition-transform hover:-rotate-90" />
+                )}
+              </Button>
+            </div>
+            <div style={{
+              marginTop: '12px',
+              padding: '8px 12px',
+              borderRadius: '8px',
+              background: 'var(--color-bg-tertiary)',
+            }}>
+              <p style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
+                {theme === 'light' ? 'Light mode active' : 'Dark mode active'}
+              </p>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      {/* Mobile overlay */}
+      <div
+        className={`sidebar-overlay ${isMobileOpen ? 'visible' : ''} lg:hidden`}
+        onClick={onMobileClose}
+        aria-hidden="true"
+      />
+    </>
+  )
+}

@@ -19,7 +19,7 @@ class GapType(str, Enum):
 class GapReportRequest(BaseModel):
     topic: str = Field(min_length=2, max_length=200)
     location_qid: str | None = Field(default=None, pattern=r"^Q\d+$")
-    wiki: str = Field(default="enwiki", pattern=r"^[a-z-]+wiki$")
+    wiki: str = Field(default="enwiki", min_length=2, max_length=20)
     source_language: str = Field(default="en", min_length=2, max_length=10)
     target_language: str = Field(default="en", min_length=2, max_length=10)
     limit: int = Field(default=20, ge=1, le=100)
@@ -28,6 +28,14 @@ class GapReportRequest(BaseModel):
     @classmethod
     def normalize_topic(cls, value: str) -> str:
         return " ".join(value.split())
+
+    @field_validator("wiki")
+    @classmethod
+    def normalize_wiki(cls, value: str) -> str:
+        v = value.strip().lower()
+        if not v.endswith("wiki"):
+            v = f"{v}wiki"
+        return v
 
 
 class Evidence(BaseModel):
