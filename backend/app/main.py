@@ -1,4 +1,5 @@
 import os
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
@@ -6,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 
+from app.database import init_db
 from app.di import create_report_service
 from app.models import GapReportRequest, GapReportResponse, GapItem
 
@@ -14,7 +16,20 @@ load_dotenv()
 
 _cors = os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000")
 _origins = [o.strip() for o in _cors.split(",") if o.strip()]
-app = FastAPI(title=os.getenv("VITE_APP_NAME", "WikiScope") + " API", version=os.getenv("VITE_APP_VERSION", "0.1.0"))
+
+database_url = os.getenv("DATABASE_URL")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    if database_url:
+        init_db(database_url)
+    yield
+
+app = FastAPI(
+    title=os.getenv("VITE_APP_NAME", "WikiScope") + " API",
+    version=os.getenv("VITE_APP_VERSION", "0.1.0"),
+    lifespan=lifespan,
+)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_origins or ["*"],

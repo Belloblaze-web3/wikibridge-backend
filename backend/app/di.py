@@ -2,6 +2,7 @@ from typing import Any
 
 from app.clients.mediawiki import MediaWikiClient
 from app.clients.wikidata import WikidataClient
+from app.database import init_db, get_db
 from app.models import GapItem, GapReportResponse
 from app.protocols import (
     CacheBackend,
@@ -10,6 +11,7 @@ from app.protocols import (
     ReportRepository,
     WikidataClientProtocol,
 )
+from app.repositories import PostgresReportRepository
 from app.services.report import ReportService
 
 
@@ -88,7 +90,7 @@ def get_wikidata_client() -> WikidataClientProtocol:
 def get_report_repository() -> ReportRepository:
     global _report_repository
     if _report_repository is None:
-        _report_repository = InMemoryReportRepository()
+        _report_repository = PostgresReportRepository()
     return _report_repository
 
 
