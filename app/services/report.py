@@ -5,15 +5,24 @@ from uuid import uuid4
 from app.clients.mediawiki import MediaWikiClient
 from app.clients.wikidata import WikidataClient
 from app.models import Evidence, GapItem, GapReportRequest, GapReportResponse
+from app.protocols import CacheBackend, JobQueue, ReportRepository
 from app.scoring import KEY_PROPERTIES, score_gap
 
 
 class ReportService:
-    def __init__(self) -> None:
-        self.mediawiki = MediaWikiClient()
-        self.wikidata = WikidataClient()
-        self.reports: dict[str, GapReportResponse] = {}
-        self.items: dict[str, GapItem] = {}
+    def __init__(
+        self,
+        mediawiki: MediaWikiClient,
+        wikidata: WikidataClient,
+        repo: ReportRepository,
+        cache: CacheBackend | None = None,
+        job_queue: JobQueue | None = None,
+    ) -> None:
+        self.mediawiki = mediawiki
+        self.wikidata = wikidata
+        self.repo = repo
+        self.cache = cache
+        self.job_queue = job_queue
 
     async def suggest(self, query: str, wiki: str) -> list[dict]:
         return await self.mediawiki.suggest_titles(query, wiki)
@@ -21,7 +30,7 @@ class ReportService:
     async def create_report(self, request: GapReportRequest) -> GapReportResponse:
         report_id = str(uuid4())
         report = GapReportResponse(id=report_id, status="running", request=request)
-        self.reports[report_id] = report
+        await self.repo.save_report(report)
 
         if request.location_qid:
             candidates = await self.wikidata.query_people_by_location(
@@ -34,14 +43,14 @@ class ReportService:
 
         for candidate in candidates[: request.limit]:
             item = await self._build_gap_item(report_id, request, candidate)
-            self.items[item.id] = item
+            await self.repo.save_item(item)
             report.items.append(item)
 
         report.items.sort(key=lambda item: item.score, reverse=True)
         report.counts = dict(Counter(item.gap_type.value for item in report.items))
         report.status = "completed"
         report.completed_at = datetime.now(timezone.utc)
-        self.reports[report_id] = report
+        await self.repo.save_report(report)
         return report
 
     async def _search_candidates(self, request: GapReportRequest) -> list[dict]:
@@ -99,14 +108,11 @@ class ReportService:
             edit_url=edit_url,
         )
 
-    def get_report(self, report_id: str) -> GapReportResponse | None:
-        return self.reports.get(report_id)
+    async def get_report(self, report_id: str) -> GapReportResponse | None:
+        return await self.repo.get_report(report_id)
 
-    def list_items(self, report_id: str, gap_type: str | None = None) -> list[GapItem]:
-        items = [item for item in self.items.values() if item.report_id == report_id]
-        if gap_type:
-            items = [item for item in items if item.gap_type.value == gap_type]
-        return sorted(items, key=lambda item: item.score, reverse=True)
+    async def list_items(self, report_id: str, gap_type: str | None = None) -> list[GapItem]:
+        return await self.repo.list_items(report_id, gap_type)
 
-    def get_item(self, item_id: str) -> GapItem | None:
-        return self.items.get(item_id)
+    async def get_item(self, item_id: str) -> GapItem | None:
+        return await self.repo.get_item(item_id)

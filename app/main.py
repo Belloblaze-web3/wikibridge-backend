@@ -1,8 +1,8 @@
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.di import create_report_service
 from app.models import GapReportRequest, GapReportResponse, GapItem
-from app.services.report import ReportService
 
 app = FastAPI(title="WikiBridge API", version="0.1.0")
 app.add_middleware(
@@ -13,7 +13,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-service = ReportService()
+service = create_report_service()
 
 
 @app.get("/health")
@@ -47,26 +47,26 @@ async def create_gap_report(request: GapReportRequest) -> GapReportResponse:
 
 
 @app.get("/api/v1/gap-reports/{report_id}")
-def get_gap_report(report_id: str) -> GapReportResponse:
-    report = service.get_report(report_id)
+async def get_gap_report(report_id: str) -> GapReportResponse:
+    report = await service.get_report(report_id)
     if report is None:
         raise HTTPException(status_code=404, detail="Report not found")
     return report
 
 
 @app.get("/api/v1/gap-reports/{report_id}/items", response_model=list[GapItem])
-def get_gap_items(
+async def get_gap_items(
     report_id: str,
     gap_type: str | None = Query(default=None, alias="type"),
 ) -> list[GapItem]:
-    if service.get_report(report_id) is None:
+    if await service.get_report(report_id) is None:
         raise HTTPException(status_code=404, detail="Report not found")
-    return service.list_items(report_id, gap_type=gap_type)
+    return await service.list_items(report_id, gap_type=gap_type)
 
 
 @app.get("/api/v1/gap-items/{item_id}", response_model=GapItem)
-def get_gap_item(item_id: str) -> GapItem:
-    item = service.get_item(item_id)
+async def get_gap_item(item_id: str) -> GapItem:
+    item = await service.get_item(item_id)
     if item is None:
         raise HTTPException(status_code=404, detail="Gap item not found")
     return item
