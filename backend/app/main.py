@@ -32,7 +32,7 @@ async def debug_test():
 # Serve frontend in production
 _base = Path(__file__).resolve().parent
 candidates = [
-    _base.parents[2] / "frontend" / "dist",   # Docker: /app/frontend/dist
+    _base.parents[1] / "frontend" / "dist",   # Docker: /app/frontend/dist
     Path.cwd() / "frontend" / "dist",         # Local dev: repo_root/frontend/dist
 ]
 frontend_dist = next((p for p in candidates if p.exists()), None)
