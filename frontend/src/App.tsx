@@ -36,6 +36,7 @@ import {
 import DraftPage from './pages/DraftPage'
 import LabelsPage from './pages/LabelsPage'
 import CoveragePage from './pages/CoveragePage'
+import DocsPage from './pages/DocsPage'
 import { GAP_LABELS, copyText, downloadText, reportToCsv, reportToWikitable, slugify } from './lib/exporters'
 import { Sidebar } from './components/Sidebar'
 import { useTheme } from './context/ThemeContext'
@@ -1051,6 +1052,7 @@ export default function App() {
           <Route path="/reports/:id" element={<ReportView />} />
           <Route path="/phabricator" element={<PhabricatorTasks />} />
           <Route path="/learn" element={<LearnPage />} />
+          <Route path="/documentation" element={<DocsPage />} />
           <Route path="/draft" element={<DraftPage />} />
           <Route path="/labels" element={<LabelsPage />} />
           <Route path="/coverage" element={<CoveragePage />} />

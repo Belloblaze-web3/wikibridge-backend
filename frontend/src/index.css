@@ -1363,3 +1363,34 @@ body {
   .sidebar, .header, footer, .no-print { display: none !important; }
   .main-content { margin: 0 !important; }
 }
+
+/* In-app documentation page */
+.docs-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 32px; align-items: start; }
+.docs-toc { position: sticky; top: 16px; font-size: 13px; padding: 12px; border: 1px solid var(--color-border-light); border-radius: 10px; background: var(--color-bg-tertiary); }
+.docs-toc-title { font-weight: 600; margin: 0 0 8px; color: var(--color-text-primary); }
+.docs-toc ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.docs-toc a { color: var(--color-text-secondary); text-decoration: none; }
+.docs-toc a:hover { color: var(--color-text-link); }
+.docs-content { min-width: 0; max-width: 860px; color: var(--color-text-primary); font-size: 15px; line-height: 1.65; }
+.docs-content h1 { font-size: 28px; font-weight: 700; margin: 0 0 4px; }
+.docs-content h2 { font-size: 22px; font-weight: 650; margin: 36px 0 10px; padding-top: 12px; border-top: 1px solid var(--color-border-light); scroll-margin-top: 16px; }
+.docs-content h3 { font-size: 17px; font-weight: 600; margin: 22px 0 8px; scroll-margin-top: 16px; }
+.docs-content p { margin: 0 0 12px; }
+.docs-content ul, .docs-content ol { margin: 0 0 14px; padding-left: 22px; }
+.docs-content ul { list-style: disc; }
+.docs-content ol { list-style: decimal; }
+.docs-content li { margin: 4px 0; }
+.docs-content a { color: var(--color-text-link); }
+.docs-content code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; background: var(--color-bg-secondary); padding: 1px 5px; border-radius: 4px; }
+.docs-code { margin: 0 0 14px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--color-border-light); background: var(--color-bg-tertiary); overflow-x: auto; }
+.docs-code code { background: none; padding: 0; white-space: pre; }
+.docs-table-wrap { overflow-x: auto; margin: 0 0 16px; }
+.docs-content table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.docs-content th, .docs-content td { border: 1px solid var(--color-border-light); padding: 7px 10px; text-align: left; vertical-align: top; }
+.docs-content th { background: var(--color-bg-secondary); font-weight: 600; }
+@media (max-width: 900px) {
+  .docs-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .docs-content h1 { font-size: 24px; }
+  .docs-content { overflow-wrap: anywhere; }
+  .docs-toc { position: static; }
+}
