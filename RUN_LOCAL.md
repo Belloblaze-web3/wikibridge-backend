@@ -3,32 +3,40 @@
 ## Prerequisites
 - Python 3.11+
 - Node.js 20+
-- PostgreSQL 15+ (or use `docker compose` for DB)
+- PostgreSQL 15+ (install locally or use any managed Postgres)
 
-## Quick Start (Single Command)
+## Quick Start (No Docker Required)
 
-### Option 1: Docker (recommended)
+### Backend (Terminal 1)
 ```bash
-docker compose up --build
-```
-- Backend: http://localhost:8000
-- Frontend: http://localhost:5173 (proxied through backend)
-- API docs: http://localhost:8000/docs
-
-### Option 2: Manual (for development)
-```bash
-# Terminal 1 - Backend
 cd backend
-python -m venv venv && source venv/bin/activate  # Windows: venv\Scripts\activate
+python -m venv venv
+# Windows:
+venv\Scripts\activate
+# macOS/Linux:
+source venv/bin/activate
+
 pip install -r requirements.txt
-cp .env.example .env  # Edit DATABASE_URL if needed
+cp .env.example .env
+# Edit .env and set DATABASE_URL to your Postgres connection string
 python -m alembic upgrade head
 python -m uvicorn app.main:app --reload --port 8000
+```
 
-# Terminal 2 - Frontend
+### Frontend (Terminal 2)
+```bash
 cd frontend
 npm install
 npm run dev
+```
+
+- Backend API: http://localhost:8000
+- Frontend: http://localhost:5173 (proxies `/api` to backend)
+- API docs: http://localhost:8000/docs
+
+### Optional: Docker (if you have it)
+```bash
+docker compose up --build
 ```
 
 ## Environment Variables
