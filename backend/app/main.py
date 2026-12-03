@@ -29,7 +29,7 @@ service = create_report_service()
 async def debug_test():
     return {"ok": True}
 
-# Serve frontend in production
+# Serve frontend in production (v3 - cache bust)
 _base = Path(__file__).resolve().parent
 candidates = [
     _base.parents[2] / "frontend" / "dist",   # Docker: /app/frontend/dist
