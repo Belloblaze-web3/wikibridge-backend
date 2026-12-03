@@ -21,7 +21,7 @@ from sqlalchemy.orm import (
     sessionmaker,
 )
 
-from app.models import GapItem, GapReportResponse, GapType
+from app.models import Evidence, GapItem, GapReportRequest, GapReportResponse, GapType
 
 
 def utc_now() -> datetime:
