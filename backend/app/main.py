@@ -32,6 +32,18 @@ candidates = [
     Path.cwd() / "frontend" / "dist",         # Local dev: repo_root/frontend/dist
 ]
 frontend_dist = next((p for p in candidates if p.exists()), None)
+
+# Debug endpoint
+@app.get("/__debug/frontend_path")
+async def debug_frontend_path():
+    return {
+        "base": str(_base),
+        "candidates": [str(p) for p in candidates],
+        "frontend_dist": str(frontend_dist) if frontend_dist else None,
+        "exists": frontend_dist.exists() if frontend_dist else False,
+        "files": [str(f) for f in frontend_dist.rglob("*")] if frontend_dist and frontend_dist.exists() else [],
+    }
+
 if frontend_dist:
     app.mount("/assets", StaticFiles(directory=frontend_dist / "assets"), name="assets")
 
