@@ -32,8 +32,9 @@ class GapReportRequest(BaseModel):
     @field_validator("wiki")
     @classmethod
     def normalize_wiki(cls, value: str) -> str:
-        v = value.strip().lower()
-        if not v.endswith("wiki"):
+        v = value.strip().lower().replace('_', '')
+        allowed_suffixes = ("wiki", "wikidatawiki", "commonswiki", "wikivoyage", "wiktionary", "wikibooks", "wikinews", "wikiquote", "wikisource", "wikiversity")
+        if not any(v.endswith(suf) or v == suf for suf in allowed_suffixes):
             v = f"{v}wiki"
         return v
 

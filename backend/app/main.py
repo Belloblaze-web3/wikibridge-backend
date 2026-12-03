@@ -48,10 +48,21 @@ def health() -> dict[str, str]:
 @app.get("/api/v1/wikis")
 def supported_wikis() -> list[dict[str, str]]:
     return [
-        {"id": "enwiki", "language": "en", "name": "English Wikipedia"},
-        {"id": "ha", "language": "ha", "name": "Hausa Wikipedia"},
-        {"id": "ig", "language": "ig", "name": "Igbo Wikipedia"},
-        {"id": "yo", "language": "yo", "name": "Yoruba Wikipedia"},
+        {"id": "enwiki", "language": "en", "name": "English Wikipedia", "project": "wikipedia"},
+        {"id": "frwiki", "language": "fr", "name": "French Wikipedia", "project": "wikipedia"},
+        {"id": "eswiki", "language": "es", "name": "Spanish Wikipedia", "project": "wikipedia"},
+        {"id": "arwiki", "language": "ar", "name": "Arabic Wikipedia", "project": "wikipedia"},
+        {"id": "ptwiki", "language": "pt", "name": "Portuguese Wikipedia", "project": "wikipedia"},
+        {"id": "dewiki", "language": "de", "name": "German Wikipedia", "project": "wikipedia"},
+        {"id": "zhwiki", "language": "zh", "name": "Chinese Wikipedia", "project": "wikipedia"},
+        {"id": "swwiki", "language": "sw", "name": "Swahili Wikipedia", "project": "wikipedia"},
+        {"id": "hawiki", "language": "ha", "name": "Hausa Wikipedia", "project": "wikipedia"},
+        {"id": "igwiki", "language": "ig", "name": "Igbo Wikipedia", "project": "wikipedia"},
+        {"id": "yowiki", "language": "yo", "name": "Yoruba Wikipedia", "project": "wikipedia"},
+        {"id": "wikidatawiki", "language": "mul", "name": "Wikidata", "project": "wikidata"},
+        {"id": "commonswiki", "language": "mul", "name": "Wikimedia Commons", "project": "commons"},
+        {"id": "enwikivoyage", "language": "en", "name": "English Wikivoyage", "project": "wikivoyage"},
+        {"id": "enwiktionary", "language": "en", "name": "English Wiktionary", "project": "wiktionary"},
     ]
 
 

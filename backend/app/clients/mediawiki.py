@@ -6,9 +6,31 @@ import httpx
 
 WIKI_HOSTS = {
     "enwiki": "https://en.wikipedia.org",
+    "frwiki": "https://fr.wikipedia.org",
+    "eswiki": "https://es.wikipedia.org",
+    "arwiki": "https://ar.wikipedia.org",
+    "ptwiki": "https://pt.wikipedia.org",
+    "dewiki": "https://de.wikipedia.org",
+    "zhwiki": "https://zh.wikipedia.org",
+    "swwiki": "https://sw.wikipedia.org",
     "hawiki": "https://ha.wikipedia.org",
     "igwiki": "https://ig.wikipedia.org",
     "yowiki": "https://yo.wikipedia.org",
+    "wikidatawiki": "https://www.wikidata.org",
+    "commonswiki": "https://commons.wikimedia.org",
+    "enwikivoyage": "https://en.wikivoyage.org",
+    "enwiktionary": "https://en.wiktionary.org",
+}
+
+PROJECT_HOSTS = {
+    "wiki": "wikipedia.org",
+    "wikivoyage": "wikivoyage.org",
+    "wiktionary": "wiktionary.org",
+    "wikibooks": "wikibooks.org",
+    "wikinews": "wikinews.org",
+    "wikiquote": "wikiquote.org",
+    "wikisource": "wikisource.org",
+    "wikiversity": "wikiversity.org",
 }
 
 
@@ -21,7 +43,18 @@ class MediaWikiClient:
         }
 
     def host_for(self, wiki: str) -> str:
-        return WIKI_HOSTS.get(wiki, f"https://{wiki.replace('wiki', '')}.wikipedia.org")
+        if wiki in WIKI_HOSTS:
+            return WIKI_HOSTS[wiki]
+        if wiki == "wikidatawiki":
+            return "https://www.wikidata.org"
+        if wiki == "commonswiki":
+            return "https://commons.wikimedia.org"
+        for suf, domain in PROJECT_HOSTS.items():
+            if wiki.endswith(suf) and wiki != suf:
+                lang = wiki[: -len(suf)]
+                if lang:
+                    return f"https://{lang}.{domain}"
+        return f"https://{wiki.replace('wiki','')}.wikipedia.org" 
 
     async def search_pages(self, query: str, wiki: str, limit: int = 20) -> list[dict[str, Any]]:
         base = self.host_for(wiki)

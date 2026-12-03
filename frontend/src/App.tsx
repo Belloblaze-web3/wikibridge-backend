@@ -391,6 +391,7 @@ function CreateReport() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [showTemplates, setShowTemplates] = useState(false)
+  const [notice, setNotice] = useState('')
 
   useEffect(() => {
     async function loadWikis() {
@@ -405,37 +406,47 @@ function CreateReport() {
     loadWikis()
   }, [])
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
+  async function createReport(payload: GapReportRequest) {
     setLoading(true)
     setError('')
+    setNotice('')
     try {
-      const data = { ...form, location_qid: form.location_qid || undefined }
+      const data = { ...payload, location_qid: payload.location_qid || undefined }
       const report = await reportsApi.create(data)
       const stored = localStorage.getItem('wikibridge_reports')
       const reports = stored ? JSON.parse(stored) : []
       reports.unshift(report)
       localStorage.setItem('wikibridge_reports', JSON.stringify(reports))
+      if (report.items.length === 0) {
+        setNotice('Report created, but no gap candidates were found. Try a broader topic, different source wiki, or remove location filter.')
+        return
+      }
       navigate(`/reports/${report.id}`)
-    } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : 'Failed to create report'
-      setError(msg)
+    } catch (e: any) {
+      const msg = e?.response?.data?.detail || e?.message || 'Failed to create report'
+      setError(typeof msg === 'string' ? msg : JSON.stringify(msg))
     } finally {
       setLoading(false)
     }
   }
 
-  function applyTemplate(template: typeof REPORT_TEMPLATES[0]) {
-    setForm({
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    await createReport(form)
+  }
+
+  async function applyTemplate(template: typeof REPORT_TEMPLATES[0]) {
+    const next = {
       topic: template.topic,
       location_qid: template.location_qid || '',
       wiki: template.wiki,
       source_language: template.source_language,
       target_language: template.target_language,
       limit: template.limit,
-    })
+    }
+    setForm(next)
     setShowTemplates(false)
-    setError('')
+    await createReport(next)
   }
 
   return (
@@ -443,7 +454,7 @@ function CreateReport() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-primary leading-tight">Create Gap Report</h1>
-          <p className="text-secondary mt-1">Discover missing articles and translations across Wikipedias.</p>
+          <p className="text-secondary mt-1">Discover knowledge gaps across Wikimedia projects (Wikipedia, Wikidata, Commons, and more).</p>
         </div>
         <Button variant="outline" onClick={() => setShowTemplates(true)} className="shrink-0">
           <svg className="h-5 w-5 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -457,6 +468,7 @@ function CreateReport() {
       </div>
 
       {error && <Alert variant="destructive" title="Error">{error}</Alert>}
+      {notice && <Alert variant="info" title="Notice">{notice}</Alert>}
 
       {/* Template Modal */}
       {showTemplates && (
@@ -465,7 +477,7 @@ function CreateReport() {
             <div className="p-6 border-b border-border-light flex items-center justify-between">
               <div>
                 <h2 className="text-xl font-semibold text-primary">Report Templates</h2>
-                <p className="text-sm text-secondary mt-1">Select a template to fill the form, then click Create Report.</p>
+                <p className="text-sm text-secondary mt-1">Select a template to auto-fill and generate a report.</p>
               </div>
               <Button variant="ghost" size="icon" onClick={() => setShowTemplates(false)}>
                 <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
@@ -484,7 +496,7 @@ function CreateReport() {
                         <span className="px-2 py-0.5 rounded bg-bg-tertiary">Limit: {template.limit}</span>
                       </div>
                     </div>
-                    <span className="text-sm font-medium text-primary shrink-0">Use</span>
+                    <span className="text-sm font-medium text-primary shrink-0">Run</span>
                   </div>
                 </button>
               ))}
@@ -497,7 +509,7 @@ function CreateReport() {
         <form onSubmit={handleSubmit}>
           <CardHeader>
             <CardTitle>Report Configuration</CardTitle>
-            <CardDescription>Pick a topic and target language. Everything else is optional.</CardDescription>
+            <CardDescription>Choose a source project/wiki, topic, and target language.</CardDescription>
           </CardHeader>
 
           <CardContent className="space-y-5">

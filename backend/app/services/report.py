@@ -42,7 +42,10 @@ class ReportService:
             candidates = await self._search_candidates(request)
 
         for candidate in candidates[: request.limit]:
-            item = await self._build_gap_item(report_id, request, candidate)
+            try:
+                item = await self._build_gap_item(report_id, request, candidate)
+            except Exception:
+                continue
             await self.repo.save_item(item)
             report.items.append(item)
 
@@ -50,6 +53,7 @@ class ReportService:
         report.counts = dict(Counter(item.gap_type.value for item in report.items))
         report.status = "completed"
         report.completed_at = datetime.now(timezone.utc)
+        report.metadata["candidate_count"] = len(candidates)
         await self.repo.save_report(report)
         return report
 
@@ -58,7 +62,12 @@ class ReportService:
         candidates = []
         for page in pages:
             title = page.get("title", "")
-            resolved = await self.wikidata.search_entities(title, request.source_language)
+            if not title:
+                continue
+            try:
+                resolved = await self.wikidata.search_entities(title, request.source_language)
+            except Exception:
+                resolved = []
             if resolved:
                 candidates.append(
                     {
@@ -67,6 +76,13 @@ class ReportService:
                         "article": f"{self.mediawiki.host_for(request.wiki)}/wiki/{title.replace(' ', '_')}",
                     }
                 )
+            else:
+                # Fallback: keep page as candidate so report isn't empty when Wikidata lookup fails
+                candidates.append({
+                    "qid": None,
+                    "label": title,
+                    "article": f"{self.mediawiki.host_for(request.wiki)}/wiki/{title.replace(' ', '_')}",
+                })
         return candidates
 
     async def _build_gap_item(
@@ -90,10 +106,16 @@ class ReportService:
         )
         score, reasons, gap_type = score_gap(evidence)
         title = candidate.get("label") or qid or "Untitled candidate"
-        edit_url = (
-            f"https://{request.target_language}.wikipedia.org/w/index.php?title="
-            f"{title.replace(' ', '_')}&action=edit"
-        )
+        target_host = self.mediawiki.host_for(f"{request.target_language}wiki")
+        # if selected source wiki is a non-wikipedia project, use its host for edit link
+        src = request.wiki.lower()
+        if src == "commonswiki":
+            target_host = "https://commons.wikimedia.org"
+        elif src == "wikidatawiki":
+            target_host = "https://www.wikidata.org"
+        elif src.endswith("wikivoyage") or src.endswith("wiktionary") or src.endswith("wikibooks") or src.endswith("wikinews") or src.endswith("wikiquote") or src.endswith("wikisource") or src.endswith("wikiversity"):
+            target_host = self.mediawiki.host_for(src)
+        edit_url = f"{target_host}/w/index.php?title={title.replace(' ', '_')}&action=edit" 
         return GapItem(
             id=str(uuid4()),
             report_id=report_id,
