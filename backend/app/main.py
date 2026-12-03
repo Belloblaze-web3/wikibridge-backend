@@ -26,8 +26,13 @@ app.add_middleware(
 service = create_report_service()
 
 # Serve frontend in production
-frontend_dist = Path(__file__).resolve().parents[3] / "frontend" / "dist"
-if frontend_dist.exists():
+_base = Path(__file__).resolve().parent
+candidates = [
+    _base.parents[2] / "frontend" / "dist",   # Docker: /app/frontend/dist
+    _base.parents[3] / "frontend" / "dist",   # Local dev: repo_root/frontend/dist
+]
+frontend_dist = next((p for p in candidates if p.exists()), None)
+if frontend_dist:
     app.mount("/assets", StaticFiles(directory=frontend_dist / "assets"), name="assets")
 
     @app.get("/{full_path:path}")
