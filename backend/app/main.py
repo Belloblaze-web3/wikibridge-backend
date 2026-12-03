@@ -74,24 +74,6 @@ async def debug_frontend_path():
         "files": [str(f) for f in frontend_dist.rglob("*")] if frontend_dist and frontend_dist.exists() else [],
     }
 
-if frontend_dist:
-    app.mount("/assets", StaticFiles(directory=frontend_dist / "assets"), name="assets")
-
-    @app.get("/{full_path:path}")
-    async def serve_frontend(full_path: str):
-        if full_path.startswith("api/"):
-            raise HTTPException(status_code=404)
-        # Try to serve static file (e.g., /WikiScope.png, /site.webmanifest)
-        static_file = frontend_dist / full_path
-        if static_file.is_file():
-            return FileResponse(static_file)
-        # Fallback to index.html for SPA routes
-        index_file = frontend_dist / "index.html"
-        if index_file.exists():
-            return FileResponse(index_file)
-        raise HTTPException(status_code=404)
-
-
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
@@ -159,3 +141,21 @@ async def get_gap_item(item_id: str) -> GapItem:
     if item is None:
         raise HTTPException(status_code=404, detail="Gap item not found")
     return item
+
+
+if frontend_dist:
+    app.mount("/assets", StaticFiles(directory=frontend_dist / "assets"), name="assets")
+
+    @app.get("/{full_path:path}")
+    async def serve_frontend(full_path: str):
+        if full_path.startswith("api/"):
+            raise HTTPException(status_code=404)
+        # Try to serve static file (e.g., /WikiScope.png, /site.webmanifest)
+        static_file = frontend_dist / full_path
+        if static_file.is_file():
+            return FileResponse(static_file)
+        # Fallback to index.html for SPA routes
+        index_file = frontend_dist / "index.html"
+        if index_file.exists():
+            return FileResponse(index_file)
+        raise HTTPException(status_code=404)
