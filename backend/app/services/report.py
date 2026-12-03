@@ -1,3 +1,4 @@
+import asyncio
 from collections import Counter
 from datetime import datetime, timezone
 from uuid import uuid4
@@ -41,10 +42,12 @@ class ReportService:
         else:
             candidates = await self._search_candidates(request)
 
-        for candidate in candidates[: request.limit]:
-            try:
-                item = await self._build_gap_item(report_id, request, candidate)
-            except Exception:
+        limited = candidates[: request.limit]
+        tasks = [self._build_gap_item(report_id, request, c) for c in limited]
+        results = await asyncio.gather(*tasks, return_exceptions=True)
+
+        for item in results:
+            if isinstance(item, Exception):
                 continue
             await self.repo.save_item(item)
             report.items.append(item)
@@ -59,37 +62,36 @@ class ReportService:
 
     async def _search_candidates(self, request: GapReportRequest) -> list[dict]:
         pages = await self.mediawiki.search_pages(request.topic, request.wiki, request.limit)
-        candidates = []
-        for page in pages:
+        
+        async def resolve_page(page: dict) -> dict | None:
             title = page.get("title", "")
             if not title:
-                continue
+                return None
             try:
-                resolved = await self.wikidata.search_entities(title, request.source_language)
+                resolved = await asyncio.wait_for(
+                    self.wikidata.search_entities(title, request.source_language),
+                    timeout=5.0,
+                )
             except Exception:
                 resolved = []
+            article = f"{self.mediawiki.host_for(request.wiki)}/wiki/{title.replace(' ', '_')}"
             if resolved:
-                candidates.append(
-                    {
-                        "qid": resolved[0].get("id"),
-                        "label": title,
-                        "article": f"{self.mediawiki.host_for(request.wiki)}/wiki/{title.replace(' ', '_')}",
-                    }
-                )
-            else:
-                # Fallback: keep page as candidate so report isn't empty when Wikidata lookup fails
-                candidates.append({
-                    "qid": None,
-                    "label": title,
-                    "article": f"{self.mediawiki.host_for(request.wiki)}/wiki/{title.replace(' ', '_')}",
-                })
-        return candidates
+                return {"qid": resolved[0].get("id"), "label": title, "article": article}
+            return {"qid": None, "label": title, "article": article}
+
+        results = await asyncio.gather(*[resolve_page(p) for p in pages], return_exceptions=True)
+        return [r for r in results if r and not isinstance(r, Exception)]
 
     async def _build_gap_item(
         self, report_id: str, request: GapReportRequest, candidate: dict
     ) -> GapItem:
         qid = candidate.get("qid")
-        entity = await self.wikidata.get_entity(qid) if qid else {}
+        entity = {}
+        if qid:
+            try:
+                entity = await asyncio.wait_for(self.wikidata.get_entity(qid), timeout=5.0)
+            except Exception:
+                entity = {}
         claims = entity.get("claims", {})
         sitelinks = entity.get("sitelinks", {})
         target_key = f"{request.target_language}wiki"
