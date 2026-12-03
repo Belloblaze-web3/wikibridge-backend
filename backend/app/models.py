@@ -58,6 +58,7 @@ class GapItem(BaseModel):
     language: str
     score: int = Field(ge=0, le=100)
     score_reasons: list[str] = Field(default_factory=list)
+    update_hints: list[str] = Field(default_factory=list)
     evidence: Evidence
     edit_url: str
     created_at: datetime = Field(default_factory=utc_now)

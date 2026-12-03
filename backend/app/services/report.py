@@ -106,7 +106,7 @@ class ReportService:
             location_match=bool(request.location_qid),
             notes=["This is an automated candidate signal; verify before editing."],
         )
-        score, reasons, gap_type = score_gap(evidence)
+        score, reasons, gap_type, update_hints = score_gap(evidence)
         title = candidate.get("label") or qid or "Untitled candidate"
         target_host = self.mediawiki.host_for(f"{request.target_language}wiki")
         # if selected source wiki is a non-wikipedia project, use its host for edit link
@@ -128,6 +128,7 @@ class ReportService:
             language=request.target_language,
             score=score,
             score_reasons=reasons,
+            update_hints=update_hints,
             evidence=evidence,
             edit_url=edit_url,
         )

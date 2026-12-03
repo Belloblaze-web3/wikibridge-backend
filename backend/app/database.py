@@ -67,6 +67,7 @@ class ItemORM(Base):
     language: Mapped[str] = mapped_column(String(10))
     score: Mapped[int] = mapped_column()
     score_reasons: Mapped[list[str]] = mapped_column(JSON, default=[])
+    update_hints: Mapped[list[str]] = mapped_column(JSON, default=[])
     evidence: Mapped[dict[str, Any]] = mapped_column(JSON, default={})
     edit_url: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
@@ -128,6 +129,7 @@ def item_orm_to_gap_item(item: ItemORM) -> GapItem:
         language=item.language,
         score=item.score,
         score_reasons=item.score_reasons or [],
+        update_hints=item.update_hints or [],
         evidence=Evidence(**(item.evidence or {})),
         edit_url=item.edit_url,
         created_at=item.created_at,
@@ -162,6 +164,7 @@ def gap_item_to_orm(item: GapItem) -> ItemORM:
         language=item.language,
         score=item.score,
         score_reasons=item.score_reasons,
+        update_hints=item.update_hints,
         evidence=item.evidence.model_dump(),
         edit_url=item.edit_url,
         created_at=item.created_at,
