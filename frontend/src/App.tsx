@@ -29,6 +29,7 @@ import {
 } from './components'
 import { Sidebar } from './components/Sidebar'
 import { useTheme } from './context/ThemeContext'
+import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid, LineChart, Line } from 'recharts'
 
 
 function Header({ onMenuClick }: { onMenuClick: () => void }) {
@@ -101,11 +102,7 @@ function Home() {
       try {
         const stored = localStorage.getItem('wikibridge_reports')
         setReports(stored ? JSON.parse(stored) : [])
-      } catch (e) {
-        console.error(e)
-      } finally {
-        setLoading(false)
-      }
+      } catch (e) { console.error(e) } finally { setLoading(false) }
     }
     load()
   }, [])
@@ -114,159 +111,159 @@ function Home() {
 
   const totalReports = reports.length
   const totalItems = reports.reduce((s, r) => s + r.items.length, 0)
-  const counts = reports.reduce(
-    (acc, r) => {
-      acc.article += r.counts.article_gap || 0
-      acc.translation += r.counts.translation_gap || 0
-      acc.wikidata += r.counts.wikidata_gap || 0
-      acc.quality += r.counts.quality_gap || 0
-      return acc
-    },
-    { article: 0, translation: 0, wikidata: 0, quality: 0 }
-  )
-  const maxCount = Math.max(1, counts.article, counts.translation, counts.wikidata, counts.quality)
-  const recent = reports.slice(0, 5)
+  const counts = reports.reduce((acc, r) => {
+    acc.article += r.counts.article_gap || 0
+    acc.translation += r.counts.translation_gap || 0
+    acc.wikidata += r.counts.wikidata_gap || 0
+    acc.quality += r.counts.quality_gap || 0
+    return acc
+  }, { article: 0, translation: 0, wikidata: 0, quality: 0 })
 
-  const stats = [
-    { label: 'Reports', value: totalReports, sub: 'Total created', color: 'var(--color-accent)' },
-    { label: 'Gap Items', value: totalItems, sub: 'Across all reports', color: '#2563eb' },
-    { label: 'Content Gaps', value: counts.article + counts.translation, sub: 'Article + translation', color: '#059669' },
-    { label: 'Data/Quality', value: counts.wikidata + counts.quality, sub: 'Wikidata + quality', color: '#d97706' },
+  const pieData = [
+    { name: 'Article', value: counts.article, fill: '#ec4899' },
+    { name: 'Translation', value: counts.translation, fill: '#8b5cf6' },
+    { name: 'Wikidata', value: counts.wikidata, fill: '#10b981' },
+    { name: 'Quality', value: counts.quality, fill: '#f59e0b' },
   ]
+  const barData = reports.slice(0, 6).map(r => ({
+    name: r.request.topic.length > 10 ? r.request.topic.slice(0, 10) + '?' : r.request.topic,
+    Article: r.counts.article_gap || 0,
+    Translation: r.counts.translation_gap || 0,
+    Wikidata: r.counts.wikidata_gap || 0,
+    Quality: r.counts.quality_gap || 0,
+  }))
+  const trendData = [...reports].reverse().slice(-7).map((r, i) => ({ name: `R${i + 1}`, items: r.items.length }))
+  const recent = reports.slice(0, 5)
+  const hasData = totalItems > 0
 
-  const dist = [
-    { label: 'Article', value: counts.article, cls: 'badge-article', bar: 'rgba(236,72,153,0.85)' },
-    { label: 'Translation', value: counts.translation, cls: 'badge-translation', bar: 'rgba(139,92,246,0.85)' },
-    { label: 'Wikidata', value: counts.wikidata, cls: 'badge-wikidata', bar: 'rgba(16,185,129,0.85)' },
-    { label: 'Quality', value: counts.quality, cls: 'badge-quality', bar: 'rgba(245,158,11,0.85)' },
+  const kpis = [
+    { label: 'Reports', value: totalReports, icon: '??' },
+    { label: 'Items', value: totalItems, icon: '??' },
+    { label: 'Content', value: counts.article + counts.translation, icon: '??' },
+    { label: 'Data/QC', value: counts.wikidata + counts.quality, icon: '??' },
   ]
 
   return (
-    <div className="space-y-6 animate-slide-up">
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+    <div className="space-y-5 animate-slide-up">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <p className="text-sm font-medium text-secondary mb-1">Overview</p>
-          <h1 className="text-3xl font-bold text-primary leading-tight">Dashboard</h1>
-          <p className="text-secondary mt-1">Track knowledge gaps and jump into your next action.</p>
+          <h1 className="text-2xl font-semibold text-primary">Dashboard</h1>
+          <p className="text-sm text-secondary">Knowledge gap analytics & quick actions</p>
         </div>
         <div className="flex gap-2">
-          <Link to="/reports"><Button variant="outline">All Reports</Button></Link>
-          <Link to="/create"><Button>Create Report</Button></Link>
+          <Link to="/reports"><Button variant="outline" size="sm">Reports</Button></Link>
+          <Link to="/create"><Button size="sm">Create Report</Button></Link>
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {stats.map(s => (
-          <Card key={s.label}>
-            <CardContent className="p-5">
-              <div className="flex items-center justify-between mb-3">
-                <p className="text-sm font-medium text-secondary">{s.label}</p>
-                <span style={{ width: 10, height: 10, borderRadius: 999, background: s.color, display: 'inline-block' }} />
+      <div className="grid gap-3 grid-cols-2 xl:grid-cols-4">
+        {kpis.map(k => (
+          <Card key={k.label}>
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-medium text-secondary uppercase tracking-wide">{k.label}</p>
+                <span className="text-base">{k.icon}</span>
               </div>
-              <p className="text-3xl font-bold text-primary">{s.value}</p>
-              <p className="text-xs text-secondary mt-1">{s.sub}</p>
+              <p className="text-2xl font-bold text-primary mt-1">{k.value}</p>
             </CardContent>
           </Card>
         ))}
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-12">
-        <Card className="xl:col-span-7">
-          <CardHeader>
-            <CardTitle>Gap Distribution</CardTitle>
-            <CardDescription>Breakdown by gap type across all reports</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {dist.map(d => (
-              <div key={d.label}>
-                <div className="flex items-center justify-between mb-1.5">
-                  <div className="flex items-center gap-2">
-                    <span className={`badge ${d.cls}`}>{d.label}</span>
-                  </div>
-                  <span className="text-sm font-semibold text-primary">{d.value}</span>
-                </div>
-                <div style={{ height: 10, background: 'var(--color-bg-tertiary)', borderRadius: 999, overflow: 'hidden' }}>
-                  <div style={{ height: '100%', width: `${(d.value / maxCount) * 100}%`, background: d.bar, borderRadius: 999, transition: 'width .3s ease' }} />
-                </div>
-              </div>
-            ))}
-            {totalItems === 0 && <p className="text-sm text-secondary pt-2">Create a report to populate analytics.</p>}
+      <div className="grid gap-4 lg:grid-cols-12">
+        <Card className="lg:col-span-4">
+          <CardHeader className="pb-2"><CardTitle className="text-base">Gap Distribution</CardTitle><CardDescription>By gap type</CardDescription></CardHeader>
+          <CardContent className="pt-0">
+            <div style={{ width: '100%', height: 220 }}>
+              {hasData ? (
+                <ResponsiveContainer>
+                  <PieChart>
+                    <Pie data={pieData} dataKey="value" nameKey="name" innerRadius={55} outerRadius={80} paddingAngle={2}>
+                      {pieData.map((e, i) => <Cell key={i} fill={e.fill} />)}
+                    </Pie>
+                    <Tooltip />
+                  </PieChart>
+                </ResponsiveContainer>
+              ) : <div className="h-full flex items-center justify-center text-sm text-secondary">No data yet</div>}
+            </div>
+            <div className="grid grid-cols-2 gap-2 mt-1 text-xs">
+              {pieData.map(d => <div key={d.name} className="flex items-center gap-2"><span style={{width:8,height:8,borderRadius:99,background:d.fill}}></span><span className="text-secondary">{d.name}</span><span className="ml-auto font-medium text-primary">{d.value}</span></div>)}
+            </div>
           </CardContent>
         </Card>
 
-        <Card className="xl:col-span-5">
-          <CardHeader>
-            <CardTitle>Quick Actions</CardTitle>
-            <CardDescription>Common tasks</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <Link to="/create" className="flex items-center justify-between p-4 rounded-xl border border-border-light hover:bg-bg-hover hover:border-primary/30 transition-colors">
-              <div>
-                <p className="font-medium text-primary">New Gap Report</p>
-                <p className="text-sm text-secondary">Search topics and find missing content</p>
+        <Card className="lg:col-span-5">
+          <CardHeader className="pb-2"><CardTitle className="text-base">Gaps by Report</CardTitle><CardDescription>Recent reports breakdown</CardDescription></CardHeader>
+          <CardContent className="pt-0">
+            <div style={{ width: '100%', height: 260 }}>
+              {barData.length ? (
+                <ResponsiveContainer>
+                  <BarChart data={barData} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border-medium)" />
+                    <XAxis dataKey="name" tick={{ fontSize: 11 }} />
+                    <YAxis tick={{ fontSize: 11 }} allowDecimals={false} />
+                    <Tooltip />
+                    <Bar dataKey="Article" stackId="a" fill="#ec4899" />
+                    <Bar dataKey="Translation" stackId="a" fill="#8b5cf6" />
+                    <Bar dataKey="Wikidata" stackId="a" fill="#10b981" />
+                    <Bar dataKey="Quality" stackId="a" fill="#f59e0b" radius={[4,4,0,0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              ) : <div className="h-full flex items-center justify-center text-sm text-secondary">Create reports to see chart</div>}
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="lg:col-span-3">
+          <CardHeader className="pb-2"><CardTitle className="text-base">Quick Actions</CardTitle><CardDescription>Start fast</CardDescription></CardHeader>
+          <CardContent className="pt-0 space-y-2">
+            {[
+              { to: '/create', label: 'Create Report', sub: 'Find gaps' },
+              { to: '/reports', label: 'View Reports', sub: 'Browse results' },
+              { to: '/learn', label: 'Learn', sub: 'How it works' },
+              { to: '/phabricator', label: 'Phabricator', sub: 'Find tasks' },
+            ].map(a => (
+              <Link key={a.to} to={a.to} className="flex items-center justify-between p-3 rounded-lg border border-border-light hover:bg-bg-hover no-underline">
+                <div><p className="text-sm font-medium text-primary">{a.label}</p><p className="text-xs text-secondary">{a.sub}</p></div>
+                <span className="text-secondary">?</span>
+              </Link>
+            ))}
+            <div className="pt-2">
+              <p className="text-xs text-secondary mb-1">Items trend</p>
+              <div style={{ width: '100%', height: 70 }}>
+                {trendData.length > 1 ? (
+                  <ResponsiveContainer><LineChart data={trendData}><Line type="monotone" dataKey="items" stroke="#FF753A" strokeWidth={2} dot={false} /><Tooltip /></LineChart></ResponsiveContainer>
+                ) : <div className="text-xs text-secondary">Need more reports</div>}
               </div>
-              <span className="text-primary font-medium">?</span>
-            </Link>
-            <Link to="/reports" className="flex items-center justify-between p-4 rounded-xl border border-border-light hover:bg-bg-hover hover:border-primary/30 transition-colors">
-              <div>
-                <p className="font-medium text-primary">Browse Reports</p>
-                <p className="text-sm text-secondary">Review and filter existing findings</p>
-              </div>
-              <span className="text-primary font-medium">?</span>
-            </Link>
-            <Link to="/learn" className="flex items-center justify-between p-4 rounded-xl border border-border-light hover:bg-bg-hover hover:border-primary/30 transition-colors">
-              <div>
-                <p className="font-medium text-primary">Learn Workflow</p>
-                <p className="text-sm text-secondary">Understand gap types and best practices</p>
-              </div>
-              <span className="text-primary font-medium">?</span>
-            </Link>
+            </div>
           </CardContent>
         </Card>
       </div>
 
       <Card>
-        <CardHeader className="flex-row items-center justify-between">
-          <div>
-            <CardTitle>Recent Reports</CardTitle>
-            <CardDescription>{reports.length ? 'Latest activity' : 'No reports created yet'}</CardDescription>
-          </div>
-          {reports.length > 0 && <Link to="/reports" className="text-sm text-link hover:underline">View all</Link>}
+        <CardHeader className="flex-row items-center justify-between py-4">
+          <div><CardTitle className="text-base">Recent Reports</CardTitle><CardDescription>Latest activity</CardDescription></div>
+          {reports.length > 0 && <Link to="/reports"><Button variant="ghost" size="sm">View all</Button></Link>}
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-0">
           {reports.length === 0 ? (
-            <div className="py-12 text-center border border-dashed border-border-light rounded-xl">
-              <p className="text-lg font-medium text-primary">Your dashboard is ready</p>
-              <p className="text-sm text-secondary mt-1 mb-4">Create a report to see analytics, distributions, and recent activity.</p>
-              <Link to="/create"><Button>Create Your First Report</Button></Link>
-            </div>
+            <div className="py-8 text-center"><p className="text-sm text-secondary mb-3">No reports yet. Create one to see analytics.</p><Link to="/create"><Button size="sm">Create Report</Button></Link></div>
           ) : (
             <div className="overflow-x-auto">
               <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                <thead>
-                  <tr style={{ borderBottom: '1px solid var(--color-border-light)', textAlign: 'left' }}>
-                    <th className="text-xs font-medium text-secondary py-3 pr-4">Topic</th>
-                    <th className="text-xs font-medium text-secondary py-3 pr-4">Languages</th>
-                    <th className="text-xs font-medium text-secondary py-3 pr-4">Items</th>
-                    <th className="text-xs font-medium text-secondary py-3 pr-4">Gaps</th>
-                    <th className="text-xs font-medium text-secondary py-3">Status</th>
-                  </tr>
-                </thead>
+                <thead><tr style={{ borderBottom: '1px solid var(--color-border-light)' }}>
+                  <th className="text-left text-xs text-secondary font-medium py-2 pr-3">Topic</th>
+                  <th className="text-left text-xs text-secondary font-medium py-2 pr-3">Lang</th>
+                  <th className="text-left text-xs text-secondary font-medium py-2 pr-3">Items</th>
+                  <th className="text-left text-xs text-secondary font-medium py-2">Gaps</th>
+                </tr></thead>
                 <tbody>
                   {recent.map(r => (
                     <tr key={r.id} style={{ borderBottom: '1px solid var(--color-border-light)' }}>
-                      <td className="py-3 pr-4"><Link to={`/reports/${r.id}`} className="font-medium text-primary hover:underline">{r.request.topic}</Link></td>
-                      <td className="py-3 pr-4 text-sm text-secondary">{r.request.source_language} ? {r.request.target_language}</td>
-                      <td className="py-3 pr-4 text-sm text-primary font-medium">{r.items.length}</td>
-                      <td className="py-3 pr-4">
-                        <div className="flex flex-wrap gap-1.5">
-                          <Badge variant="article">{r.counts.article_gap || 0}</Badge>
-                          <Badge variant="translation">{r.counts.translation_gap || 0}</Badge>
-                          <Badge variant="wikidata">{r.counts.wikidata_gap || 0}</Badge>
-                          <Badge variant="quality">{r.counts.quality_gap || 0}</Badge>
-                        </div>
-                      </td>
-                      <td className="py-3 text-sm text-secondary">{r.status}</td>
+                      <td className="py-2 pr-3"><Link to={`/reports/${r.id}`} className="text-sm font-medium text-primary hover:text-link">{r.request.topic}</Link></td>
+                      <td className="py-2 pr-3 text-xs text-secondary">{r.request.source_language}?{r.request.target_language}</td>
+                      <td className="py-2 pr-3 text-sm text-primary">{r.items.length}</td>
+                      <td className="py-2"><div className="flex gap-1 flex-wrap"><Badge variant="article">{r.counts.article_gap||0}</Badge><Badge variant="translation">{r.counts.translation_gap||0}</Badge><Badge variant="wikidata">{r.counts.wikidata_gap||0}</Badge><Badge variant="quality">{r.counts.quality_gap||0}</Badge></div></td>
                     </tr>
                   ))}
                 </tbody>
