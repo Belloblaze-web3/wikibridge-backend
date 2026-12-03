@@ -25,9 +25,19 @@ app.add_middleware(
 
 service = create_report_service()
 
+import subprocess
+try:
+    GIT_COMMIT = subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], cwd=Path(__file__).resolve().parent.parents[2]).decode().strip()
+except Exception:
+    GIT_COMMIT = "unknown"
+
+@app.get("/__debug/version")
+async def debug_version():
+    return {"commit": GIT_COMMIT}
+
 @app.get("/__debug/test")
 async def debug_test():
-    return {"ok": True}
+    return {"ok": True, "commit": GIT_COMMIT}
 
 # Serve frontend in production (v3 - cache bust)
 _base = Path(__file__).resolve().parent
