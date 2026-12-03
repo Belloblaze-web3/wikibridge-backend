@@ -3,7 +3,6 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import (
-    SessionLocal,
     ItemORM,
     ReportORM,
     gap_item_to_orm,
@@ -15,12 +14,19 @@ from app.models import GapItem, GapReportResponse
 from app.protocols import ReportRepository
 
 
+def _get_session_factory():
+    from app.database import SessionLocal
+    if SessionLocal is None:
+        raise RuntimeError("Database not initialized. Call init_db() first.")
+    return SessionLocal
+
+
 class PostgresReportRepository:
     def __init__(self) -> None:
         pass
 
     def _get_session(self) -> Session:
-        return SessionLocal()
+        return _get_session_factory()()
 
     async def save_report(self, report: GapReportResponse) -> None:
         session = self._get_session()
