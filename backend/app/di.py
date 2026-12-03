@@ -1,8 +1,11 @@
+import logging
+import os
 from typing import Any
 
 from app.clients.mediawiki import MediaWikiClient
+from app.clients.mint import MintClient
 from app.clients.wikidata import WikidataClient
-from app.database import init_db, get_db
+from app.database import init_db
 from app.models import GapItem, GapReportResponse
 from app.protocols import (
     CacheBackend,
@@ -40,6 +43,15 @@ class InMemoryReportRepository:
     async def get_item(self, item_id: str) -> GapItem | None:
         return self.items.get(item_id)
 
+    async def list_reports(self, limit: int = 50) -> list[GapReportResponse]:
+        reports = sorted(self.reports.values(), key=lambda r: r.created_at, reverse=True)
+        return reports[:limit]
+
+    async def delete_report(self, report_id: str) -> None:
+        self.reports.pop(report_id, None)
+        for item_id in [i.id for i in self.items.values() if i.report_id == report_id]:
+            self.items.pop(item_id, None)
+
 
 class NullCache:
     async def get(self, key: str) -> None:
@@ -71,6 +83,7 @@ _wikidata_client: WikidataClientProtocol | None = None
 _report_repository: ReportRepository | None = None
 _cache_backend: CacheBackend | None = None
 _job_queue: JobQueue | None = None
+_mint_client: MintClient | None = None
 
 
 def get_mediawiki_client() -> MediaWikiClientProtocol:
@@ -87,11 +100,43 @@ def get_wikidata_client() -> WikidataClientProtocol:
     return _wikidata_client
 
 
+logger = logging.getLogger("wikiscope")
+
+# "database" or "memory"; exposed on /health so a demo shows which one is live.
+storage_backend = "memory"
+
+
+def build_report_repository() -> ReportRepository:
+    """Use PostgreSQL when DATABASE_URL works, otherwise keep reports in memory.
+
+    The in-memory fallback means the app always starts for a demo, even with
+    no database installed (reports are then lost on restart).
+    """
+    global storage_backend
+    database_url = os.getenv("DATABASE_URL", "").strip()
+    if database_url and "USER:PASSWORD@HOST" not in database_url:
+        try:
+            init_db(database_url)
+            storage_backend = "database"
+            return PostgresReportRepository()
+        except Exception as exc:  # pragma: no cover - depends on a live DB
+            logger.warning("Database unavailable (%s); using in-memory storage.", exc)
+    storage_backend = "memory"
+    return InMemoryReportRepository()
+
+
 def get_report_repository() -> ReportRepository:
     global _report_repository
     if _report_repository is None:
-        _report_repository = PostgresReportRepository()
+        _report_repository = build_report_repository()
     return _report_repository
+
+
+def get_mint_client() -> MintClient:
+    global _mint_client
+    if _mint_client is None:
+        _mint_client = MintClient()
+    return _mint_client
 
 
 def get_cache_backend() -> CacheBackend:
@@ -115,6 +160,7 @@ def create_report_service() -> ReportService:
         repo=get_report_repository(),
         cache=get_cache_backend(),
         job_queue=get_job_queue(),
+        mint=get_mint_client(),
     )
 
 
@@ -124,8 +170,11 @@ def override_dependencies(
     repo: ReportRepository | None = None,
     cache: CacheBackend | None = None,
     job_queue: JobQueue | None = None,
+    mint: MintClient | None = None,
 ) -> None:
-    global _mediawiki_client, _wikidata_client, _report_repository, _cache_backend, _job_queue
+    global _mediawiki_client, _wikidata_client, _report_repository, _cache_backend, _job_queue, _mint_client
+    if mint is not None:
+        _mint_client = mint
     if mediawiki is not None:
         _mediawiki_client = mediawiki
     if wikidata is not None:
@@ -139,7 +188,8 @@ def override_dependencies(
 
 
 def reset_dependencies() -> None:
-    global _mediawiki_client, _wikidata_client, _report_repository, _cache_backend, _job_queue
+    global _mediawiki_client, _wikidata_client, _report_repository, _cache_backend, _job_queue, _mint_client
+    _mint_client = None
     _mediawiki_client = None
     _wikidata_client = None
     _report_repository = None

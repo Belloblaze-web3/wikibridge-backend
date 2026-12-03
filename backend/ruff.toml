@@ -1,0 +1,7 @@
+[lint]
+select = ["E", "F", "W", "B"]
+ignore = ["E501", "B008"]
+
+[lint.per-file-ignores]
+# .env must be loaded before the app modules read their settings
+"app/main.py" = ["E402"]

@@ -156,12 +156,20 @@ WikiScope is a Wikimedia knowledge gap discovery tool with a modern React fronte
 | Sidebar Navigation | ✅ Collapsible, responsive |
 | Gap Scoring | ✅ Rule-based, explainable |
 | Phabricator Tasks | ✅ Search & display |
-| Database | ❌ In-memory only |
-| Caching | ❌ Not implemented |
+| Database | ✅ PostgreSQL, automatic in-memory fallback |
+| Caching | ⚠️ In-process cache for Wikidata queries (no Redis) |
+| Reference counting | ✅ From source wikitext |
+| Gap-to-draft (MinT) | ✅ With review checklist and attribution |
+| Local typing helper (yo/ig/ha) | ✅ Smart shortcuts + on-screen keyboard |
+| Nigeria-first discovery | ✅ Place picker; people, places, organisations, events |
+| Local-language names | ✅ Wikidata label gaps + QuickStatements export |
+| Coverage dashboard | ✅ |
+| Worklist export | ✅ Wikitable, CSV, print |
 | Background Jobs | ❌ Not implemented |
 | Authentication | ❌ Not implemented |
 | Onboarding Tour | ❌ Not implemented |
-| Tests | ⚠️ Backend only |
+| Tests | ✅ Backend (pytest) and frontend (vitest) |
+| Hosting | ⚠️ Toolforge setup prepared (docs/TOOLFORGE.md), needs a Toolforge account |
 
 ---
 

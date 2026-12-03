@@ -1,8 +1,8 @@
+import re
 from typing import Any
 from urllib.parse import quote
 
 import httpx
-
 
 WIKI_HOSTS = {
     "enwiki": "https://en.wikipedia.org",
@@ -54,7 +54,7 @@ class MediaWikiClient:
                 lang = wiki[: -len(suf)]
                 if lang:
                     return f"https://{lang}.{domain}"
-        return f"https://{wiki.replace('wiki','')}.wikipedia.org" 
+        return f"https://{wiki.replace('wiki','')}.wikipedia.org"
 
     async def search_pages(self, query: str, wiki: str, limit: int = 20) -> list[dict[str, Any]]:
         base = self.host_for(wiki)
@@ -106,3 +106,72 @@ class MediaWikiClient:
         )
         pages = data.get("query", {}).get("pages", [])
         return bool(pages and pages[0].get("langlinks"))
+
+    async def wikitext(self, title: str, wiki: str) -> str | None:
+        """Return the current wikitext of a page, or None if it does not exist."""
+        data = await self.action_query(
+            {
+                "action": "query",
+                "prop": "revisions",
+                "titles": title,
+                "rvprop": "content",
+                "rvslots": "main",
+                "redirects": 1,
+            },
+            wiki,
+        )
+        pages = data.get("query", {}).get("pages", [])
+        if not pages or pages[0].get("missing"):
+            return None
+        revisions = pages[0].get("revisions") or []
+        if not revisions:
+            return None
+        return revisions[0].get("slots", {}).get("main", {}).get("content")
+
+    async def reference_count(self, title: str, wiki: str) -> int | None:
+        text = await self.wikitext(title, wiki)
+        if text is None:
+            return None
+        return count_references(text)
+
+    async def page_exists(self, title: str, wiki: str) -> bool:
+        data = await self.action_query(
+            {"action": "query", "titles": title, "redirects": 1}, wiki
+        )
+        pages = data.get("query", {}).get("pages", [])
+        return bool(pages) and not pages[0].get("missing") and not pages[0].get("invalid")
+
+    async def lead_paragraphs(self, title: str, wiki: str, max_paragraphs: int = 4) -> list[str]:
+        """Plain-text paragraphs of the article's lead section (TextExtracts)."""
+        data = await self.action_query(
+            {
+                "action": "query",
+                "prop": "extracts",
+                "titles": title,
+                "exintro": 1,
+                "explaintext": 1,
+                "redirects": 1,
+            },
+            wiki,
+        )
+        pages = data.get("query", {}).get("pages", [])
+        if not pages or pages[0].get("missing"):
+            return []
+        extract = pages[0].get("extract") or ""
+        paragraphs = [p.strip() for p in extract.split("\n") if p.strip()]
+        return paragraphs[:max_paragraphs]
+
+
+_REF_OPEN_RE = re.compile(r"<ref(?:\s[^>]*)?(?<!/)>", re.IGNORECASE)
+_CITE_RE = re.compile(r"\{\{\s*(?:cite|citation|sfn)\b", re.IGNORECASE)
+
+
+def count_references(wikitext: str) -> int:
+    """Count citations: full <ref>...</ref> tags plus bare citation templates.
+
+    Re-used named refs (<ref name="x" />) are not counted twice.
+    """
+    refs = len(_REF_OPEN_RE.findall(wikitext))
+    # Citation templates outside <ref> tags (e.g. in a Bibliography section).
+    without_refs = re.sub(r"<ref(?:\s[^>]*)?>.*?</ref>", "", wikitext, flags=re.DOTALL | re.IGNORECASE)
+    return refs + len(_CITE_RE.findall(without_refs))

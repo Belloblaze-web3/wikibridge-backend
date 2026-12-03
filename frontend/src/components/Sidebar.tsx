@@ -5,12 +5,43 @@ import { useTheme } from '../context/ThemeContext'
 
 const navigation = [
   { name: 'Dashboard', href: '/', icon: DashboardIcon },
-  { name: 'Create Report', href: '/create', icon: PlusIcon },
+  { name: 'Language Coverage', href: '/coverage', icon: ChartIcon },
+  { name: 'Find Missing Articles', href: '/create', icon: PlusIcon },
+  { name: 'Write a Draft', href: '/draft', icon: PenIcon },
+  { name: 'Add Local Names', href: '/labels', icon: TagIcon },
   { name: 'Reports', href: '/reports', icon: FolderIcon },
   { name: 'Phabricator Tasks', href: '/phabricator', icon: BugIcon, tourId: 'phabricator' },
   { name: 'Learn', href: '/learn', icon: LearnIcon, tourId: 'learn' },
   { name: 'Settings', href: '/settings', icon: SettingsIcon },
 ]
+
+function ChartIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <line x1="18" y1="20" x2="18" y2="10" />
+      <line x1="12" y1="20" x2="12" y2="4" />
+      <line x1="6" y1="20" x2="6" y2="14" />
+    </svg>
+  )
+}
+
+function PenIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z" />
+    </svg>
+  )
+}
+
+function TagIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
+      <line x1="7" y1="7" x2="7.01" y2="7" />
+    </svg>
+  )
+}
 
 function DashboardIcon({ className }: { className?: string }) {
   return (

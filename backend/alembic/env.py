@@ -8,7 +8,11 @@ from alembic import context
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-from app.database import Base
+from dotenv import load_dotenv
+
+from app.database import Base, normalize_database_url
+
+load_dotenv()
 
 config = context.config
 
@@ -17,7 +21,7 @@ if config.config_file_name is not None:
 
 database_url = os.getenv("DATABASE_URL")
 if database_url:
-    config.set_main_option("sqlalchemy.url", database_url)
+    config.set_main_option("sqlalchemy.url", normalize_database_url(database_url))
 
 target_metadata = Base.metadata
 

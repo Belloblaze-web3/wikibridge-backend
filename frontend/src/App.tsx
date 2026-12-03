@@ -1,8 +1,12 @@
 import React, { useState, useEffect } from 'react'
-import { BrowserRouter, Routes, Route, Link, useNavigate, useParams, Outlet } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Link, useNavigate, useParams, useSearchParams, Outlet } from 'react-router-dom'
 import {
   wikisApi,
   reportsApi,
+  errorMessage,
+  ENTITY_TYPE_OPTIONS,
+  type EntityType,
+  type Place,
   type Wiki,
   type GapReportRequest,
   type GapReportResponse,
@@ -26,7 +30,13 @@ import {
   Tour,
   useTour,
   LearnPage,
+  PlacePicker,
+  resolvePlace,
 } from './components'
+import DraftPage from './pages/DraftPage'
+import LabelsPage from './pages/LabelsPage'
+import CoveragePage from './pages/CoveragePage'
+import { GAP_LABELS, copyText, downloadText, reportToCsv, reportToWikitable, slugify } from './lib/exporters'
 import { Sidebar } from './components/Sidebar'
 import { useTheme } from './context/ThemeContext'
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid, LineChart, Line } from 'recharts'
@@ -51,7 +61,7 @@ function Header({ onMenuClick }: { onMenuClick: () => void }) {
         <div className="flex items-center gap-2">
           <Link to="/reports"><Button variant="ghost" size="sm">Reports</Button></Link>
           <Link to="/learn"><Button variant="ghost" size="sm">Learn</Button></Link>
-          <Link to="/create"><Button size="sm">Create Report</Button></Link>
+          <Link to="/create"><Button size="sm">Find gaps</Button></Link>
         </div>
       </div>
     </header>
@@ -98,18 +108,38 @@ function Layout() {
   )
 }
 
+const LOCAL_REPORTS_KEY = 'wikibridge_reports'
+
+function readLocalReports(): GapReportResponse[] {
+  try {
+    const stored = localStorage.getItem(LOCAL_REPORTS_KEY)
+    return stored ? JSON.parse(stored) : []
+  } catch {
+    return []
+  }
+}
+
+/** Reports from the server, falling back to this browser's history if the server is unreachable. */
+async function loadReports(): Promise<GapReportResponse[]> {
+  try {
+    const server = await reportsApi.list()
+    if (server.length) return server
+  } catch (e) {
+    console.warn('Using local report history', e)
+  }
+  return readLocalReports()
+}
+
+function forgetLocalReport(id: string) {
+  localStorage.setItem(LOCAL_REPORTS_KEY, JSON.stringify(readLocalReports().filter(r => r.id !== id)))
+}
+
 function Home() {
   const [reports, setReports] = useState<GapReportResponse[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    async function load() {
-      try {
-        const stored = localStorage.getItem('wikibridge_reports')
-        setReports(stored ? JSON.parse(stored) : [])
-      } catch (e) { console.error(e) } finally { setLoading(false) }
-    }
-    load()
+    loadReports().then(setReports).finally(() => setLoading(false))
   }, [])
 
   if (loading) return <Loading className="min-h-[300px]" />
@@ -131,7 +161,7 @@ function Home() {
     { name: 'Quality', value: counts.quality, fill: '#f59e0b' },
   ]
   const barData = reports.slice(0, 6).map(r => ({
-    name: r.request.topic.length > 10 ? r.request.topic.slice(0, 10) + '?' : r.request.topic,
+    name: r.request.topic.length > 10 ? r.request.topic.slice(0, 10) + '…' : r.request.topic,
     Article: r.counts.article_gap || 0,
     Translation: r.counts.translation_gap || 0,
     Wikidata: r.counts.wikidata_gap || 0,
@@ -142,10 +172,10 @@ function Home() {
   const hasData = totalItems > 0
 
   const kpis = [
-    { label: 'Reports', value: totalReports, icon: '??' },
-    { label: 'Items', value: totalItems, icon: '??' },
-    { label: 'Content', value: counts.article + counts.translation, icon: '??' },
-    { label: 'Data/QC', value: counts.wikidata + counts.quality, icon: '??' },
+    { label: 'Reports', value: totalReports, icon: '▦' },
+    { label: 'Items', value: totalItems, icon: '☰' },
+    { label: 'Content', value: counts.article + counts.translation, icon: '✎' },
+    { label: 'Data/QC', value: counts.wikidata + counts.quality, icon: '◆' },
   ]
 
   return (
@@ -223,14 +253,14 @@ function Home() {
           <CardHeader className="pb-2"><CardTitle className="text-base">Quick Actions</CardTitle><CardDescription>Start fast</CardDescription></CardHeader>
           <CardContent className="pt-0 space-y-2">
             {[
-              { to: '/create', label: 'Create Report', sub: 'Find gaps' },
-              { to: '/reports', label: 'View Reports', sub: 'Browse results' },
-              { to: '/learn', label: 'Learn', sub: 'How it works' },
-              { to: '/phabricator', label: 'Phabricator', sub: 'Find tasks' },
+              { to: '/coverage', label: 'Language coverage', sub: 'How much is missing?' },
+              { to: '/create', label: 'Find missing articles', sub: 'By place or topic' },
+              { to: '/draft', label: 'Write a draft', sub: 'Translate with MinT' },
+              { to: '/labels', label: 'Add local names', sub: 'Quick Wikidata wins' },
             ].map(a => (
               <Link key={a.to} to={a.to} className="flex items-center justify-between p-3 rounded-lg border border-border-light hover:bg-bg-hover no-underline">
                 <div><p className="text-sm font-medium text-primary">{a.label}</p><p className="text-xs text-secondary">{a.sub}</p></div>
-                <span className="text-secondary">?</span>
+                <span className="text-secondary">→</span>
               </Link>
             ))}
             <div className="pt-2">
@@ -266,7 +296,7 @@ function Home() {
                   {recent.map(r => (
                     <tr key={r.id} style={{ borderBottom: '1px solid var(--color-border-light)' }}>
                       <td className="py-2 pr-3"><Link to={`/reports/${r.id}`} className="text-sm font-medium text-primary hover:text-link">{r.request.topic}</Link></td>
-                      <td className="py-2 pr-3 text-xs text-secondary">{r.request.source_language}?{r.request.target_language}</td>
+                      <td className="py-2 pr-3 text-xs text-secondary">{r.request.source_language}→{r.request.target_language}</td>
                       <td className="py-2 pr-3 text-sm text-primary">{r.items.length}</td>
                       <td className="py-2"><div className="flex gap-1 flex-wrap"><Badge variant="article">{r.counts.article_gap||0}</Badge><Badge variant="translation">{r.counts.translation_gap||0}</Badge><Badge variant="wikidata">{r.counts.wikidata_gap||0}</Badge><Badge variant="quality">{r.counts.quality_gap||0}</Badge></div></td>
                     </tr>
@@ -281,63 +311,25 @@ function Home() {
   )
 }
 
-// Template data for quick start
-const REPORT_TEMPLATES = [
-  {
-    id: 'women-scientists',
-    name: 'Women Scientists',
-    description: 'Find missing articles about notable women scientists across languages',
-    topic: 'women scientists',
-    source_language: 'en',
-    target_language: 'yo',
-    wiki: 'enwiki',
-    location_qid: '',
-    limit: 20,
-  },
-  {
-    id: 'african-writers',
-    name: 'African Writers',
-    description: 'Discover missing articles about African authors and poets',
-    topic: 'african writers',
-    source_language: 'en',
-    target_language: 'yo',
-    wiki: 'enwiki',
-    location_qid: 'Q15', // Africa
-    limit: 20,
-  },
-  {
-    id: 'nobel-laureates',
-    name: 'Nobel Laureates',
-    description: 'Find missing biographies of Nobel Prize winners',
-    topic: 'nobel laureates',
-    source_language: 'en',
-    target_language: 'yo',
-    wiki: 'enwiki',
-    location_qid: '',
-    limit: 20,
-  },
-  {
-    id: 'historical-figures',
-    name: 'Historical Figures',
-    description: 'Missing articles about important historical personalities',
-    topic: 'historical figures',
-    source_language: 'en',
-    target_language: 'yo',
-    wiki: 'enwiki',
-    location_qid: '',
-    limit: 20,
-  },
-  {
-    id: 'indigenous-leaders',
-    name: 'Indigenous Leaders',
-    description: 'Articles about indigenous leaders and activists worldwide',
-    topic: 'indigenous leaders',
-    source_language: 'en',
-    target_language: 'yo',
-    wiki: 'enwiki',
-    location_qid: '',
-    limit: 20,
-  },
+// Ready-made reports for Nigerian languages. Places are found on Wikidata by name.
+interface ReportTemplate {
+  id: string
+  name: string
+  description: string
+  mode: 'place' | 'topic'
+  place?: string
+  entity_type?: EntityType
+  topic?: string
+  target_language: string
+}
+
+const REPORT_TEMPLATES: ReportTemplate[] = [
+  { id: 'lagos-people-yo', name: 'People from Lagos State → Yoruba', description: 'Notable people born in Lagos State with no Yoruba Wikipedia article', mode: 'place', place: 'Lagos State', entity_type: 'people', target_language: 'yo' },
+  { id: 'kano-places-ha', name: 'Places in Kano State → Hausa', description: 'Towns, LGAs and landmarks in Kano State missing from Hausa Wikipedia', mode: 'place', place: 'Kano State', entity_type: 'places', target_language: 'ha' },
+  { id: 'enugu-people-ig', name: 'People from Enugu State → Igbo', description: 'Notable people born in Enugu State with no Igbo Wikipedia article', mode: 'place', place: 'Enugu State', entity_type: 'people', target_language: 'ig' },
+  { id: 'osun-events-yo', name: 'Festivals & events in Osun State → Yoruba', description: 'Festivals and historic events in Osun State missing in Yoruba', mode: 'place', place: 'Osun State', entity_type: 'events', target_language: 'yo' },
+  { id: 'nigeria-orgs-ha', name: 'Nigerian organisations → Hausa', description: 'Universities, companies and non-profits in Nigeria missing in Hausa', mode: 'place', place: 'Nigeria', entity_type: 'organizations', target_language: 'ha' },
+  { id: 'musicians-yo', name: 'Nigerian musicians → Yoruba (topic search)', description: 'Search English Wikipedia for “Nigerian musicians” and check Yoruba coverage', mode: 'topic', topic: 'Nigerian musicians', target_language: 'yo' },
 ]
 
 const LANGUAGE_OPTIONS = [
@@ -345,33 +337,13 @@ const LANGUAGE_OPTIONS = [
   { value: 'yo', label: 'Yoruba (yo)' },
   { value: 'ha', label: 'Hausa (ha)' },
   { value: 'ig', label: 'Igbo (ig)' },
+  { value: 'pcm', label: 'Nigerian Pidgin (pcm)' },
   { value: 'fr', label: 'French (fr)' },
   { value: 'es', label: 'Spanish (es)' },
   { value: 'ar', label: 'Arabic (ar)' },
   { value: 'pt', label: 'Portuguese (pt)' },
   { value: 'sw', label: 'Swahili (sw)' },
   { value: 'zh', label: 'Chinese (zh)' },
-]
-
-const LOCATION_OPTIONS = [
-  { value: '', label: 'No location filter' },
-  { value: 'Q15', label: 'Africa' },
-  { value: 'Q18', label: 'Asia' },
-  { value: 'Q46', label: 'Europe' },
-  { value: 'Q49', label: 'North America' },
-  { value: 'Q18', label: 'South America' },
-  { value: 'Q64', label: 'Oceania' },
-  { value: 'Q1028', label: 'Nigeria' },
-  { value: 'Q114', label: 'Kenya' },
-  { value: 'Q1033', label: 'Ghana' },
-  { value: 'Q911', label: 'South Africa' },
-  { value: 'Q258', label: 'India' },
-  { value: 'Q148', label: 'China' },
-  { value: 'Q17', label: 'Japan' },
-  { value: 'Q30', label: 'United States' },
-  { value: 'Q145', label: 'United Kingdom' },
-  { value: 'Q414', label: 'Argentina' },
-  { value: 'Q155', label: 'Brazil' },
 ]
 
 const LIMIT_OPTIONS = [
@@ -382,16 +354,29 @@ const LIMIT_OPTIONS = [
   { value: '100', label: '100 candidates' },
 ]
 
+function entityPhrase(type: EntityType, place: string) {
+  switch (type) {
+    case 'people': return `People from ${place}`
+    case 'places': return `Places in ${place}`
+    case 'organizations': return `Organisations in ${place}`
+    case 'events': return `Events & festivals in ${place}`
+  }
+}
+
 function CreateReport() {
   const navigate = useNavigate()
+  const [params] = useSearchParams()
   const [wikis, setWikis] = useState<Wiki[]>([])
+  const [mode, setMode] = useState<'place' | 'topic'>('place')
+  const [place, setPlace] = useState<Place | null>(null)
   const [form, setForm] = useState<GapReportRequest>({
     topic: '',
     location_qid: '',
     wiki: 'enwiki',
     source_language: 'en',
-    target_language: 'yo',
+    target_language: params.get('to') || 'yo',
     limit: 20,
+    entity_type: (params.get('type') as EntityType) || 'people',
   })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -399,16 +384,10 @@ function CreateReport() {
   const [notice, setNotice] = useState('')
 
   useEffect(() => {
-    async function loadWikis() {
-      try {
-        const w = await wikisApi.list()
-        setWikis(w)
-        if (w.length) setForm(f => ({ ...f, wiki: w[0].id }))
-      } catch (e) {
-        console.error(e)
-      }
-    }
-    loadWikis()
+    wikisApi.list().then(w => setWikis(w.filter(x => x.id.endsWith('wiki')))).catch(console.error)
+    const placeId = params.get('place')
+    if (placeId) setPlace({ id: placeId, label: params.get('placeLabel') || placeId, description: '' })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   async function createReport(payload: GapReportRequest) {
@@ -418,48 +397,65 @@ function CreateReport() {
     try {
       const data = { ...payload, location_qid: payload.location_qid || undefined }
       const report = await reportsApi.create(data)
-      const stored = localStorage.getItem('wikibridge_reports')
-      const reports = stored ? JSON.parse(stored) : []
+      const reports = readLocalReports()
       reports.unshift(report)
-      localStorage.setItem('wikibridge_reports', JSON.stringify(reports))
+      localStorage.setItem(LOCAL_REPORTS_KEY, JSON.stringify(reports.slice(0, 50)))
       if (report.items.length === 0) {
-        setNotice('Report created, but no gap candidates were found. Try a broader topic, different source wiki, or remove location filter.')
+        setNotice('Report created, but no gaps were found. Try a bigger place, another type, or a broader topic.')
         return
       }
       navigate(`/reports/${report.id}`)
-    } catch (e: any) {
-      const msg = e?.response?.data?.detail || e?.message || 'Failed to create report'
-      setError(typeof msg === 'string' ? msg : JSON.stringify(msg))
+    } catch (e: unknown) {
+      setError(errorMessage(e, 'Failed to create report'))
     } finally {
       setLoading(false)
     }
   }
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    await createReport(form)
+  function payloadFor(m: 'place' | 'topic', f: GapReportRequest, p: Place | null): GapReportRequest | null {
+    if (m === 'place') {
+      if (!p) { setError('Choose a place first.'); return null }
+      return { ...f, wiki: `${f.source_language}wiki`, location_qid: p.id, topic: entityPhrase(f.entity_type || 'people', p.label) }
+    }
+    if (f.topic.trim().length < 2) { setError('Type a topic first.'); return null }
+    return { ...f, location_qid: '', entity_type: 'people' }
   }
 
-  async function applyTemplate(template: typeof REPORT_TEMPLATES[0]) {
-    const next = {
-      topic: template.topic,
-      location_qid: template.location_qid || '',
-      wiki: template.wiki,
-      source_language: template.source_language,
-      target_language: template.target_language,
-      limit: template.limit,
-    }
-    setForm(next)
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    const payload = payloadFor(mode, form, place)
+    if (payload) await createReport(payload)
+  }
+
+  async function applyTemplate(t: ReportTemplate) {
     setShowTemplates(false)
-    await createReport(next)
+    setError('')
+    const next: GapReportRequest = { ...form, target_language: t.target_language, entity_type: t.entity_type || 'people', topic: t.topic || '' }
+    setMode(t.mode)
+    setForm(next)
+    let p: Place | null = null
+    if (t.mode === 'place' && t.place) {
+      setLoading(true)
+      try {
+        p = await resolvePlace(t.place)
+      } catch (e) {
+        setError(errorMessage(e, 'Could not find the place'))
+        setLoading(false)
+        return
+      }
+      setPlace(p)
+    }
+    const payload = payloadFor(t.mode, next, p)
+    if (payload) await createReport(payload)
+    else setLoading(false)
   }
 
   return (
     <div className="max-w-3xl mx-auto space-y-8 animate-slide-up">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-primary leading-tight">Create Gap Report</h1>
-          <p className="text-secondary mt-1">Discover knowledge gaps across Wikimedia projects (Wikipedia, Wikidata, Commons, and more).</p>
+          <h1 className="text-2xl font-semibold text-primary leading-tight">Find missing articles</h1>
+          <p className="text-secondary mt-1">Pick a Nigerian place and a language. WikiScope lists the most notable topics that have an English article but none in your language.</p>
         </div>
         <Button variant="outline" onClick={() => setShowTemplates(true)} className="shrink-0">
           <svg className="h-5 w-5 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -475,31 +471,25 @@ function CreateReport() {
       {error && <Alert variant="destructive" title="Error">{error}</Alert>}
       {notice && <Alert variant="info" title="Notice">{notice}</Alert>}
 
-      {/* Template Modal */}
       {showTemplates && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in">
           <div className="bg-bg-primary rounded-2xl shadow-4 max-w-xl w-full max-h-[80vh] overflow-y-auto">
             <div className="p-6 border-b border-border-light flex items-center justify-between">
               <div>
                 <h2 className="text-xl font-semibold text-primary">Report Templates</h2>
-                <p className="text-sm text-secondary mt-1">Select a template to auto-fill and generate a report.</p>
+                <p className="text-sm text-secondary mt-1">Ready-made reports for Yoruba, Hausa and Igbo.</p>
               </div>
-              <Button variant="ghost" size="icon" onClick={() => setShowTemplates(false)}>
+              <Button variant="ghost" size="icon" onClick={() => setShowTemplates(false)} aria-label="Close">
                 <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
               </Button>
             </div>
             <div className="p-6 space-y-3">
               {REPORT_TEMPLATES.map(template => (
-                <button key={template.id} type="button" className="w-full text-left p-4 rounded-xl border border-border-light hover:bg-bg-hover hover:border-primary/30 transition-colors" onClick={() => applyTemplate(template)}>
+                <button key={template.id} type="button" className="w-full text-left p-4 rounded-xl border border-border-light hover:bg-bg-hover transition-colors" onClick={() => applyTemplate(template)}>
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
                       <h3 className="font-medium text-primary">{template.name}</h3>
                       <p className="text-sm text-secondary mt-0.5">{template.description}</p>
-                      <div className="flex flex-wrap gap-2 mt-2 text-xs text-secondary">
-                        <span className="px-2 py-0.5 rounded bg-bg-tertiary">Topic: {template.topic}</span>
-                        <span className="px-2 py-0.5 rounded bg-bg-tertiary">{template.source_language} ? {template.target_language}</span>
-                        <span className="px-2 py-0.5 rounded bg-bg-tertiary">Limit: {template.limit}</span>
-                      </div>
                     </div>
                     <span className="text-sm font-medium text-primary shrink-0">Run</span>
                   </div>
@@ -514,81 +504,77 @@ function CreateReport() {
         <form onSubmit={handleSubmit}>
           <CardHeader>
             <CardTitle>Report Configuration</CardTitle>
-            <CardDescription>Choose a source project/wiki, topic, and target language.</CardDescription>
+            <CardDescription>
+              <span className="mode-switch" role="group" aria-label="Search mode">
+                <button type="button" aria-pressed={mode === 'place'} onClick={() => setMode('place')}>By place (recommended)</button>
+                <button type="button" aria-pressed={mode === 'topic'} onClick={() => setMode('topic')}>By topic</button>
+              </span>
+            </CardDescription>
           </CardHeader>
 
           <CardContent className="space-y-5">
-            <div className="grid gap-4 lg:grid-cols-2">
-              <div className="lg:col-span-2">
-                <label className="form-label">Topic <span className="text-error">*</span></label>
-                <Input
-                  list="topic-suggestions"
-                  placeholder="Select or type a topic..."
-                  value={form.topic}
-                  onChange={e => setForm({ ...form, topic: e.target.value })}
-                  required
-                />
-                <datalist id="topic-suggestions">
-                  {REPORT_TEMPLATES.map(t => <option key={t.id} value={t.topic} />)}
-                  <option value="women in technology" />
-                  <option value="climate change activists" />
-                  <option value="african entrepreneurs" />
-                  <option value="indigenous knowledge" />
-                  <option value="historical monuments" />
-                </datalist>
-              </div>
-
-              <div>
-                <label className="form-label">Source Wiki</label>
+            {mode === 'place' ? (
+              <div className="space-y-4">
+                <div>
+                  <label className="form-label">Place <span className="text-error">*</span></label>
+                  <PlacePicker value={place} onChange={setPlace} />
+                </div>
                 <Select
+                  label="What to look for"
+                  options={ENTITY_TYPE_OPTIONS}
+                  value={form.entity_type}
+                  onChange={e => setForm({ ...form, entity_type: e.target.value as EntityType })}
+                />
+              </div>
+            ) : (
+              <div className="grid gap-4 grid-cols-2">
+                <div style={{ gridColumn: '1 / -1' }}>
+                  <label className="form-label">Topic <span className="text-error">*</span></label>
+                  <Input
+                    list="topic-suggestions"
+                    placeholder="e.g. Nigerian musicians, Yoruba kings, Nollywood actors"
+                    value={form.topic}
+                    onChange={e => setForm({ ...form, topic: e.target.value })}
+                  />
+                  <datalist id="topic-suggestions">
+                    {['Nigerian musicians', 'Nollywood actors', 'Nigerian writers', 'Yoruba kings', 'Igbo festivals', 'Hausa cuisine', 'Nigerian women scientists'].map(t => <option key={t} value={t} />)}
+                  </datalist>
+                </div>
+                <Select
+                  label="Search in"
                   options={wikis.map(w => ({ value: w.id, label: w.name }))}
                   value={form.wiki}
                   onChange={e => setForm({ ...form, wiki: e.target.value })}
                 />
               </div>
+            )}
 
-              <div>
-                <label className="form-label">Location Filter</label>
-                <Select
-                  options={LOCATION_OPTIONS}
-                  value={form.location_qid}
-                  onChange={e => setForm({ ...form, location_qid: e.target.value })}
-                />
-              </div>
-
-              <div>
-                <label className="form-label">Source Language</label>
-                <Select
-                  options={LANGUAGE_OPTIONS}
-                  value={form.source_language}
-                  onChange={e => setForm({ ...form, source_language: e.target.value })}
-                />
-              </div>
-
-              <div>
-                <label className="form-label">Target Language</label>
-                <Select
-                  options={LANGUAGE_OPTIONS.filter(l => l.value !== form.source_language)}
-                  value={form.target_language}
-                  onChange={e => setForm({ ...form, target_language: e.target.value })}
-                />
-              </div>
-
-              <div>
-                <label className="form-label">Max Candidates</label>
-                <Select
-                  options={LIMIT_OPTIONS}
-                  value={form.limit}
-                  onChange={e => setForm({ ...form, limit: Number(e.target.value) })}
-                />
-              </div>
+            <div className="grid gap-4 grid-cols-2">
+              <Select
+                label="Source language"
+                options={LANGUAGE_OPTIONS}
+                value={form.source_language}
+                onChange={e => setForm({ ...form, source_language: e.target.value })}
+              />
+              <Select
+                label="Missing in (target language)"
+                options={LANGUAGE_OPTIONS.filter(l => l.value !== form.source_language)}
+                value={form.target_language}
+                onChange={e => setForm({ ...form, target_language: e.target.value })}
+              />
+              <Select
+                label="Max candidates"
+                options={LIMIT_OPTIONS}
+                value={String(form.limit)}
+                onChange={e => setForm({ ...form, limit: Number(e.target.value) })}
+              />
             </div>
           </CardContent>
 
           <CardFooter className="flex flex-col sm:flex-row gap-3 sm:justify-end sticky bottom-0 bg-bg-primary border-t border-border-light">
             <Link to="/" className="w-full sm:w-auto"><Button type="button" variant="outline" className="w-full">Cancel</Button></Link>
             <Button type="submit" loading={loading} size="lg" className="w-full sm:w-auto">
-              {loading ? 'Creating...' : 'Create Report'}
+              {loading ? 'Searching Wikidata…' : 'Find gaps'}
             </Button>
           </CardFooter>
         </form>
@@ -604,6 +590,7 @@ function ReportView() {
   const [filter, setFilter] = useState<GapType | ''>('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [exportNotice, setExportNotice] = useState('')
 
   async function load() {
     if (!id) return
@@ -615,8 +602,10 @@ function ReportView() {
       setReport(r)
       setItems(i)
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : 'Failed to load report'
-      setError(msg)
+      const status = (e as { response?: { status?: number } })?.response?.status
+      setError(status === 404
+        ? 'This report is no longer on the server (it may have restarted without a database). Create it again from the Create page.'
+        : errorMessage(e, 'Failed to load report'))
     } finally {
       setLoading(false)
     }
@@ -635,7 +624,8 @@ function ReportView() {
 
   useEffect(() => {
     load()
-  }, [id, filter])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id])
 
   if (loading) {
     return <Loading className="min-h-[300px]" />
@@ -647,11 +637,14 @@ function ReportView() {
 
   if (!report) return null
 
-  const gapTypeLabels: Record<GapType, string> = {
-    article_gap: 'Missing Article',
-    translation_gap: 'Missing Translation',
-    wikidata_gap: 'Wikidata Gap',
-    quality_gap: 'Quality Gap',
+  const gapTypeLabels = GAP_LABELS as Record<GapType, string>
+  const base = slugify(`${report.request.topic}-${report.request.target_language}`)
+
+  async function copyWikitable() {
+    const ok = await copyText(reportToWikitable(report!, items))
+    setExportNotice(ok
+      ? 'Worklist copied as a wikitable. Paste it into your edit-a-thon page on Wikipedia or Meta-Wiki.'
+      : 'Copy failed. Use “Download wikitable” instead.')
   }
 
   const gapTypeVariants: Record<GapType, 'article' | 'translation' | 'wikidata' | 'quality'> = {
@@ -715,6 +708,19 @@ function ReportView() {
         </div>
       </div>
 
+      <Card className="no-print">
+        <CardContent className="p-4">
+          <div className="toolbar">
+            <strong className="text-sm text-primary">Edit-a-thon worklist:</strong>
+            <Button size="sm" variant="outline" onClick={copyWikitable} disabled={!items.length}>Copy as wikitable</Button>
+            <Button size="sm" variant="outline" onClick={() => downloadText(`${base}.wiki.txt`, reportToWikitable(report, items))} disabled={!items.length}>Download wikitable</Button>
+            <Button size="sm" variant="outline" onClick={() => downloadText(`${base}.csv`, reportToCsv(items), 'text/csv')} disabled={!items.length}>Download CSV</Button>
+            <Button size="sm" variant="ghost" onClick={() => window.print()}>Print</Button>
+          </div>
+          {exportNotice && <p className="text-sm text-secondary mt-2">{exportNotice}</p>}
+        </CardContent>
+      </Card>
+
       <Card>
         <CardContent className="p-0">
           <div className="table-container">
@@ -724,8 +730,8 @@ function ReportView() {
                   <th style={{ width: '30%' }}>Title</th>
                   <th style={{ width: '15%', whiteSpace: 'nowrap' }}>Type</th>
                   <th style={{ width: '10%', whiteSpace: 'nowrap' }}>Score</th>
-                  <th style={{ width: '35%' }}>Reasons</th>
-                  <th style={{ width: '10%', whiteSpace: 'nowrap' }}>Action</th>
+                  <th style={{ width: '30%' }}>Reasons</th>
+                  <th style={{ width: '15%', whiteSpace: 'nowrap' }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -733,7 +739,9 @@ function ReportView() {
                   <tr key={item.id}>
                     <td className="p-4">
                       <div>
-                        <strong className="text-primary">{item.title}</strong>
+                        {item.evidence.source_url
+                          ? <a className="text-primary" style={{ fontWeight: 600 }} href={item.evidence.source_url} target="_blank" rel="noopener noreferrer">{item.title}</a>
+                          : <strong className="text-primary">{item.title}</strong>}
                         {item.qid && (
                           <div className="text-xs font-mono text-muted mt-0.5">{item.qid}</div>
                         )}
@@ -761,18 +769,25 @@ function ReportView() {
                       </ul>
                     </td>
                     <td className="p-4">
-                      <a
-                        href={item.edit_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn btn-primary btn-sm"
-                      >
-                        <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                        </svg>
-                        <span>Edit</span>
-                      </a>
+                      <div className="action-links">
+                        {item.evidence.no_target_article && item.evidence.source_title && (
+                          <Link
+                            className="btn btn-primary btn-sm"
+                            to={`/draft?${new URLSearchParams({ title: item.evidence.source_title, from: report.request.source_language, to: report.request.target_language, ...(item.qid ? { qid: item.qid } : {}) })}`}
+                          >
+                            Draft
+                          </Link>
+                        )}
+                        {item.evidence.translate_url && (
+                          <a className="btn btn-outline btn-sm" href={item.evidence.translate_url} target="_blank" rel="noopener noreferrer">Translate</a>
+                        )}
+                        {!item.evidence.no_target_article && (
+                          <a className="btn btn-outline btn-sm" href={item.edit_url} target="_blank" rel="noopener noreferrer">Edit</a>
+                        )}
+                        {item.evidence.wikidata_url && (
+                          <a className="btn btn-ghost btn-sm" href={item.evidence.wikidata_url} target="_blank" rel="noopener noreferrer">Wikidata</a>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -897,8 +912,7 @@ function ReportsList() {
 
   async function load() {
     try {
-      const stored = localStorage.getItem('wikibridge_reports')
-      setReports(stored ? JSON.parse(stored) : [])
+      setReports(await loadReports())
     } finally {
       setLoading(false)
     }
@@ -909,11 +923,12 @@ function ReportsList() {
     setDeletingId(id)
     try {
       await reportsApi.delete(id)
-      setReports(prev => prev.filter(r => r.id !== id))
     } catch (e) {
-      alert('Failed to delete report')
-      console.error(e)
+      // Already gone from the server (e.g. after a restart): still remove it here.
+      console.warn(e)
     } finally {
+      forgetLocalReport(id)
+      setReports(prev => prev.filter(r => r.id !== id))
       setDeletingId(null)
     }
   }
@@ -1036,6 +1051,9 @@ export default function App() {
           <Route path="/reports/:id" element={<ReportView />} />
           <Route path="/phabricator" element={<PhabricatorTasks />} />
           <Route path="/learn" element={<LearnPage />} />
+          <Route path="/draft" element={<DraftPage />} />
+          <Route path="/labels" element={<LabelsPage />} />
+          <Route path="/coverage" element={<CoveragePage />} />
           <Route path="/settings" element={<Settings />} />
         </Route>
       </Routes>

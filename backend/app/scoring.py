@@ -1,17 +1,41 @@
 from app.models import Evidence, GapType
 
-
-KEY_PROPERTIES = {
+# Key Wikidata facts that feed infoboxes in every language. People get
+# biographical properties; everything else gets general ones.
+PERSON_PROPERTIES = {
     "image": "P18",
     "occupation": "P106",
-    "location": "P19",
+    "place_of_birth": "P19",
     "date_of_birth": "P569",
-    "date_of_death": "P570",
     "country_of_citizenship": "P27",
     "educated_at": "P69",
-    "employer": "P108",
-    "notable_work": "P800",
 }
+
+GENERAL_PROPERTIES = {
+    "image": "P18",
+    "country": "P17",
+    "located_in": "P131",
+    "coordinates": "P625",
+    "inception": "P571",
+}
+
+# Kept for backwards compatibility with older imports.
+KEY_PROPERTIES = PERSON_PROPERTIES
+
+HUMAN_QID = "Q5"
+
+
+def is_human(claims: dict) -> bool:
+    for claim in claims.get("P31", []) or []:
+        value = claim.get("mainsnak", {}).get("datavalue", {}).get("value", {})
+        if isinstance(value, dict) and value.get("id") == HUMAN_QID:
+            return True
+    return False
+
+
+def missing_key_properties(claims: dict) -> list[str]:
+    props = PERSON_PROPERTIES if is_human(claims) else GENERAL_PROPERTIES
+    return [name for name, pid in props.items() if not claims.get(pid)]
 
 
 UPDATE_INDICATORS = {
@@ -39,8 +63,14 @@ def score_gap(evidence: Evidence) -> tuple[int, list[str], GapType, list[str]]:
 
     if evidence.no_target_sitelink:
         score += 25
-        reasons.append("The Wikidata item has no sitelink in the target language.")
-        update_hints.append("Translate existing source article or create new one; then add sitelink to Wikidata")
+        if evidence.no_target_article:
+            reasons.append("The Wikidata item has no sitelink in the target language.")
+            update_hints.append("Translate existing source article or create new one; then add sitelink to Wikidata")
+        else:
+            reasons.append(
+                "An article seems to exist in the target language but is not linked on Wikidata."
+            )
+            update_hints.append("Link the existing target-language article to the Wikidata item")
         if gap_type == GapType.WIKIDATA:
             gap_type = GapType.TRANSLATION
 
@@ -49,12 +79,10 @@ def score_gap(evidence: Evidence) -> tuple[int, list[str], GapType, list[str]]:
         score += points
         reasons.append(
             "Missing key Wikidata properties: "
-            + ", ".join(evidence.missing_properties)
+            + ", ".join(p.replace("_", " ") for p in evidence.missing_properties)
             + "."
         )
         update_hints.append("Add missing properties to Wikidata item; this enriches infoboxes across languages")
-        if gap_type == GapType.WIKIDATA:
-            gap_type = GapType.WIKIDATA
 
     if evidence.source_reference_count is not None and evidence.source_reference_count < 2:
         score += 10

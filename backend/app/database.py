@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 from uuid import uuid4
 
@@ -11,7 +11,6 @@ from sqlalchemy import (
     String,
     Text,
     create_engine,
-    select,
 )
 from sqlalchemy.orm import (
     DeclarativeBase,
@@ -25,7 +24,7 @@ from app.models import Evidence, GapItem, GapReportRequest, GapReportResponse, G
 
 
 def utc_now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class Base(DeclarativeBase):
@@ -43,8 +42,8 @@ class ReportORM(Base):
     request_source_language: Mapped[str] = mapped_column(String(10))
     request_target_language: Mapped[str] = mapped_column(String(10))
     request_limit: Mapped[int] = mapped_column(default=20)
-    counts: Mapped[dict[str, int]] = mapped_column(JSON, default={})
-    report_metadata: Mapped[dict[str, Any]] = mapped_column(JSON, default={})
+    counts: Mapped[dict[str, int]] = mapped_column(JSON, default=dict)
+    report_metadata: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
@@ -66,9 +65,9 @@ class ItemORM(Base):
     wiki: Mapped[str] = mapped_column(String(50))
     language: Mapped[str] = mapped_column(String(10))
     score: Mapped[int] = mapped_column()
-    score_reasons: Mapped[list[str]] = mapped_column(JSON, default=[])
-    update_hints: Mapped[list[str]] = mapped_column(JSON, default=[])
-    evidence: Mapped[dict[str, Any]] = mapped_column(JSON, default={})
+    score_reasons: Mapped[list[str]] = mapped_column(JSON, default=list)
+    update_hints: Mapped[list[str]] = mapped_column(JSON, default=list)
+    evidence: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
     edit_url: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
@@ -81,9 +80,21 @@ engine = None
 SessionLocal = None
 
 
+def normalize_database_url(database_url: str) -> str:
+    """Use the psycopg (v3) driver for plain postgres URLs.
+
+    psycopg2-binary has no wheels for newer Python versions, so we standardise
+    on psycopg 3, which SQLAlchemy addresses as ``postgresql+psycopg://``.
+    """
+    for prefix in ("postgresql://", "postgres://"):
+        if database_url.startswith(prefix):
+            return "postgresql+psycopg://" + database_url[len(prefix):]
+    return database_url
+
+
 def init_db(database_url: str) -> None:
     global engine, SessionLocal
-    engine = create_engine(database_url, pool_pre_ping=True)
+    engine = create_engine(normalize_database_url(database_url), pool_pre_ping=True)
     SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
     Base.metadata.create_all(engine)
 
@@ -109,6 +120,7 @@ def report_orm_to_response(report: ReportORM) -> GapReportResponse:
             source_language=report.request_source_language,
             target_language=report.request_target_language,
             limit=report.request_limit,
+            entity_type=(report.report_metadata or {}).get("entity_type", "people"),
         ),
         counts=report.counts or {},
         items=[item_orm_to_gap_item(item) for item in report.items],

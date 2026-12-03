@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
 from typing import Any
 
@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field, field_validator
 
 
 def utc_now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class GapType(str, Enum):
@@ -23,6 +23,13 @@ class GapReportRequest(BaseModel):
     source_language: str = Field(default="en", min_length=2, max_length=10)
     target_language: str = Field(default="en", min_length=2, max_length=10)
     limit: int = Field(default=20, ge=1, le=100)
+    # Used with location_qid: people | places | organizations | events
+    entity_type: str = Field(default="people", pattern=r"^(people|places|organizations|events)$")
+
+    @field_validator("source_language", "target_language")
+    @classmethod
+    def normalize_language(cls, value: str) -> str:
+        return value.strip().lower()
 
     @field_validator("topic")
     @classmethod
@@ -46,6 +53,11 @@ class Evidence(BaseModel):
     source_reference_count: int | None = None
     location_match: bool = False
     notes: list[str] = Field(default_factory=list)
+    # Links used by the draft assistant and worklist export.
+    source_title: str | None = None
+    source_url: str | None = None
+    translate_url: str | None = None
+    wikidata_url: str | None = None
 
 
 class GapItem(BaseModel):
@@ -73,3 +85,29 @@ class GapReportResponse(BaseModel):
     created_at: datetime = Field(default_factory=utc_now)
     completed_at: datetime | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)
+
+
+class DraftRequest(BaseModel):
+    title: str = Field(min_length=1, max_length=300)
+    source_language: str = Field(default="en", pattern=r"^[a-z]{2,3}(-[a-z]+)?$")
+    target_language: str = Field(pattern=r"^[a-z]{2,3}(-[a-z]+)?$")
+    qid: str | None = Field(default=None, pattern=r"^Q\d+$")
+    max_paragraphs: int = Field(default=3, ge=1, le=8)
+
+
+class DraftResponse(BaseModel):
+    title: str
+    target_title: str
+    source_language: str
+    target_language: str
+    qid: str | None = None
+    source_url: str
+    source_paragraphs: list[str]
+    translated_paragraphs: list[str]
+    machine_translated: bool
+    engine: str
+    wikitext: str
+    edit_summary: str
+    edit_url: str
+    translate_url: str
+    warnings: list[str] = Field(default_factory=list)

@@ -1,4 +1,3 @@
-from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -80,6 +79,7 @@ class PostgresReportRepository:
                 existing.language = item.language
                 existing.score = item.score
                 existing.score_reasons = item.score_reasons
+                existing.update_hints = item.update_hints
                 existing.evidence = item.evidence.model_dump()
                 existing.edit_url = item.edit_url
             else:
@@ -96,6 +96,14 @@ class PostgresReportRepository:
             if orm:
                 return item_orm_to_gap_item(orm)
             return None
+        finally:
+            session.close()
+
+    async def list_reports(self, limit: int = 50) -> list[GapReportResponse]:
+        session = self._get_session()
+        try:
+            stmt = select(ReportORM).order_by(ReportORM.created_at.desc()).limit(limit)
+            return [report_orm_to_response(orm) for orm in session.scalars(stmt).all()]
         finally:
             session.close()
 
