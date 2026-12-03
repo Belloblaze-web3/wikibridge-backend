@@ -1027,7 +1027,7 @@ body {
   transition: margin-left var(--transition-normal);
 }
 
-.sidebar.collapsed + .main-content {
+.sidebar.collapsed + .main-content, .main-content.sidebar-collapsed {
   margin-left: var(--sidebar-collapsed-width);
 }
 
@@ -1117,15 +1117,27 @@ body {
 
 .sidebar.collapsed .nav-text,
 .sidebar.collapsed .sidebar-section-title {
-  opacity: 0;
-  max-width: 0;
-  transform: translateX(-10px);
+  display: none !important;
 }
 
 .sidebar.collapsed .nav-link {
   justify-content: center;
   margin: var(--space-1) var(--space-2);
   padding: 0;
+  width: 44px;
+  height: 44px;
+}
+
+.sidebar.collapsed .sidebar-header,
+.sidebar.collapsed .px-4 { padding-left: 0.5rem; padding-right: 0.5rem; }
+
+.sidebar.collapsed .justify-between { justify-content: center; }
+
+@media (min-width: 1024px) {
+  .sidebar.collapsed { width: var(--sidebar-collapsed-width); }
+  .sidebar.collapsed ~ .main-content,
+  .sidebar.collapsed + .main-content,
+  .main-content.sidebar-collapsed { margin-left: var(--sidebar-collapsed-width); }
 }
 
 /* ---- Filter Pills ---- */

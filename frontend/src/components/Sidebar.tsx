@@ -118,7 +118,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen, onMobileToggle, 
   const location = useLocation()
   const { theme, toggleTheme } = useTheme()
   const [collapsed, setCollapsed] = React.useState(() => localStorage.getItem('wikibridge_sidebar_collapsed') === '1')
-  React.useEffect(() => { localStorage.setItem('wikibridge_sidebar_collapsed', collapsed ? '1' : '0') }, [collapsed])
+  React.useEffect(() => {
+    localStorage.setItem('wikibridge_sidebar_collapsed', collapsed ? '1' : '0')
+    document.getElementById('main-content')?.classList.toggle('sidebar-collapsed', collapsed)
+    window.dispatchEvent(new Event('sidebar-toggle'))
+  }, [collapsed])
 
   return (
     <>
@@ -126,12 +130,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen, onMobileToggle, 
       <aside className={`sidebar ${collapsed ? 'collapsed' : ''}`} aria-label="Main navigation">
         <div className="flex flex-col h-full">
           {/* Logo & Toggle */}
-          <div className="flex items-center justify-between px-4 py-3 border-b border-border-light" style={{ minHeight: '72px' }}>
-            <Link to="/" className="flex items-center" aria-label="WikiScope Home">
-              <img src="/WikiScope.png" alt="WikiScope" style={{ height: '48px', width: 'auto', borderRadius: '10px', objectFit: 'contain', display: 'block' }} className="flex-shrink-0" />
-            </Link>
+          <div className={`flex items-center ${collapsed ? 'justify-center' : 'justify-between'} px-4 py-3 border-b border-border-light`} style={{ minHeight: '72px' }}>
+            {!collapsed && (
+              <Link to="/" className="flex items-center" aria-label="WikiScope Home">
+                <img src="/WikiScope.png" alt="WikiScope" style={{ height: '44px', width: 'auto', borderRadius: '10px', objectFit: 'contain', display: 'block' }} className="flex-shrink-0" />
+              </Link>
+            )}
             <div className="flex items-center gap-1">
-              <Button variant="ghost" size="icon" className="hidden lg:inline-flex" onClick={() => setCollapsed(c => !c)} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
+              <Button variant="ghost" size="icon" className="hidden lg:inline-flex" onClick={() => setCollapsed(c => !c)} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
                 {collapsed ? <ChevronRightIcon className="h-5 w-5" /> : <ChevronLeftIcon className="h-5 w-5" />}
               </Button>
               <Button variant="ghost" size="icon" className="lg:hidden" onClick={onMobileToggle} aria-label={isMobileOpen ? 'Close sidebar' : 'Open sidebar'}>
@@ -170,7 +176,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen, onMobileToggle, 
           <div className="p-3 border-t border-border-light">
             <button
               onClick={toggleTheme}
-              className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-border-light bg-bg-tertiary hover:bg-bg-hover"
+              className={`w-full flex items-center ${collapsed ? 'justify-center' : 'justify-between'} gap-2 px-3 py-2 rounded-lg border border-border-light bg-bg-tertiary hover:bg-bg-hover`}
               aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
               title={theme === 'light' ? 'Dark mode' : 'Light mode'}
               data-tour="theme-toggle"

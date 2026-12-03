@@ -85,7 +85,7 @@ function Layout() {
         onMobileToggle={() => setSidebarMobileOpen(!sidebarMobileOpen)}
         onMobileClose={() => setSidebarMobileOpen(false)}
       />
-      <div className="main-content flex flex-col">
+      <div className={`main-content flex flex-col ${localStorage.getItem('wikibridge_sidebar_collapsed') === '1' ? 'sidebar-collapsed' : ''}`} id="main-content">
         <Header onMenuClick={() => setSidebarMobileOpen(true)} />
         <main className="flex-1 overflow-auto">
           <div className="page-content">
