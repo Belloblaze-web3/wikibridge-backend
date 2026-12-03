@@ -127,7 +127,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen, onMobileToggle, 
   return (
     <>
       <div className={`sidebar-overlay ${isMobileOpen ? 'visible' : ''} lg:hidden`} onClick={onMobileClose} aria-hidden="true" />
-      <aside className={`sidebar ${collapsed ? 'collapsed' : ''}`} aria-label="Main navigation">
+      <aside className={`sidebar ${collapsed ? 'collapsed' : ''} ${isMobileOpen ? 'mobile-open' : ''}`} aria-label="Main navigation">
         <div className="flex flex-col h-full">
           {/* Logo & Toggle */}
           <div className={`flex items-center ${collapsed ? 'justify-center' : 'justify-between'} px-4 py-3 border-b border-border-light`} style={{ minHeight: '72px' }}>
