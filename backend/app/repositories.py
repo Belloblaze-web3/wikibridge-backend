@@ -99,6 +99,16 @@ class PostgresReportRepository:
         finally:
             session.close()
 
+    async def delete_report(self, report_id: str) -> None:
+        session = self._get_session()
+        try:
+            orm = session.get(ReportORM, report_id)
+            if orm:
+                session.delete(orm)
+                session.commit()
+        finally:
+            session.close()
+
 
 def get_report_repository() -> ReportRepository:
     return PostgresReportRepository()

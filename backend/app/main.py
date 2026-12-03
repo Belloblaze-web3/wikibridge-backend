@@ -152,6 +152,15 @@ async def get_gap_report(report_id: str) -> GapReportResponse:
     return report
 
 
+@app.delete("/api/v1/gap-reports/{report_id}")
+async def delete_gap_report(report_id: str) -> dict:
+    report = await service.get_report(report_id)
+    if report is None:
+        raise HTTPException(status_code=404, detail="Report not found")
+    await service.repo.delete_report(report_id)
+    return {"status": "deleted", "id": report_id}
+
+
 @app.get("/api/v1/gap-reports/{report_id}/items", response_model=list[GapItem])
 async def get_gap_items(
     report_id: str,

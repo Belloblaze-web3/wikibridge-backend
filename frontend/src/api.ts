@@ -41,6 +41,7 @@ export interface GapItem {
   language: string
   score: number
   score_reasons: string[]
+  update_hints: string[]
   evidence: Evidence
   edit_url: string
   created_at: string
@@ -75,6 +76,8 @@ export const reportsApi = {
     api.get<GapItem[]>(`/gap-reports/${id}/items`, { params: { type: gapType } }).then(r => r.data),
   getItem: (id: string) =>
     api.get<GapItem>(`/gap-items/${id}`).then(r => r.data),
+  delete: (id: string) =>
+    api.delete<{ status: string; id: string }>(`/gap-reports/${id}`).then(r => r.data),
 }
 
 export default api

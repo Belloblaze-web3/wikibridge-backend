@@ -893,6 +893,7 @@ function PhabricatorTasks() {
 function ReportsList() {
   const [reports, setReports] = useState<GapReportResponse[]>([])
   const [loading, setLoading] = useState(true)
+  const [deletingId, setDeletingId] = useState<string | null>(null)
 
   async function load() {
     try {
@@ -900,6 +901,20 @@ function ReportsList() {
       setReports(stored ? JSON.parse(stored) : [])
     } finally {
       setLoading(false)
+    }
+  }
+
+  async function handleDelete(id: string) {
+    if (!window.confirm('Delete this report? This action cannot be undone.')) return
+    setDeletingId(id)
+    try {
+      await reportsApi.delete(id)
+      setReports(prev => prev.filter(r => r.id !== id))
+    } catch (e) {
+      alert('Failed to delete report')
+      console.error(e)
+    } finally {
+      setDeletingId(null)
     }
   }
 
@@ -983,6 +998,19 @@ function ReportsList() {
                       <Badge variant="translation">{r.counts.translation_gap || 0}</Badge>
                       <Badge variant="wikidata">{r.counts.wikidata_gap || 0}</Badge>
                       <Badge variant="quality">{r.counts.quality_gap || 0}</Badge>
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        className="ml-auto shrink-0"
+                        onClick={e => { e.preventDefault(); e.stopPropagation(); handleDelete(r.id); }}
+                        disabled={deletingId === r.id}
+                        aria-label="Delete report"
+                      >
+                        <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <polyline points="3 6 5 6 21 6" />
+                          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                        </svg>
+                      </Button>
                     </div>
                   </div>
                 </Link>
