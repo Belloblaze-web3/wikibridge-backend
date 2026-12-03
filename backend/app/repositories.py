@@ -35,7 +35,7 @@ class PostgresReportRepository:
             if existing:
                 existing.status = report.status
                 existing.counts = report.counts
-                existing.metadata = report.metadata
+                existing.report_metadata = report.metadata
                 existing.completed_at = report.completed_at
             else:
                 orm = gap_report_to_orm(report)
