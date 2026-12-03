@@ -158,7 +158,7 @@ if frontend_dist:
 
     @app.get("/{full_path:path}")
     async def serve_frontend(full_path: str):
-        if full_path.startswith("api/"):
+        if full_path.startswith("api/") or full_path.startswith("__debug/") or full_path == "health":
             raise HTTPException(status_code=404)
         # Try to serve static file (e.g., /WikiScope.png, /site.webmanifest)
         static_file = frontend_dist / full_path
