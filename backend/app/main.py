@@ -42,6 +42,7 @@ frontend_dist = next((p for p in candidates if p.exists()), None)
 async def debug_frontend_path():
     return {
         "base": str(_base),
+        "parents": [str(p) for p in _base.parents],
         "candidates": [str(p) for p in candidates],
         "frontend_dist": str(frontend_dist) if frontend_dist else None,
         "exists": frontend_dist.exists() if frontend_dist else False,
