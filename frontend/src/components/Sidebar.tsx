@@ -137,9 +137,16 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen, onMobileToggle, 
               </Link>
             )}
             <div className="flex items-center gap-1">
-              <Button variant="ghost" size="icon" className="hidden lg:inline-flex" onClick={() => setCollapsed(c => !c)} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
-                {collapsed ? <ChevronRightIcon className="h-5 w-5" /> : <ChevronLeftIcon className="h-5 w-5" />}
-              </Button>
+              <button
+                type="button"
+                className="hidden lg:inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border-light bg-bg-primary text-secondary hover:bg-bg-hover hover:text-primary hover:border-primary/30 shadow-sm transition-colors"
+                onClick={() => setCollapsed(c => !c)}
+                aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                aria-expanded={!collapsed}
+                title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              >
+                {collapsed ? <ChevronRightIcon className="h-4 w-4" /> : <ChevronLeftIcon className="h-4 w-4" />}
+              </button>
               <Button variant="ghost" size="icon" className="lg:hidden" onClick={onMobileToggle} aria-label={isMobileOpen ? 'Close sidebar' : 'Open sidebar'}>
                 {isMobileOpen ? <ChevronLeftIcon className="h-6 w-6" /> : <ChevronRightIcon className="h-6 w-6" />}
               </Button>
