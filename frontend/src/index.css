@@ -114,30 +114,45 @@
 }
 
 .dark {
-  --color-bg-primary: #0F172A;
-  --color-bg-secondary: #111827;
-  --color-bg-tertiary: #1E293B;
-  --color-bg-surface: #1E1B3A;
-  --color-bg-hover: rgba(255, 255, 255, 0.05);
+  --color-primary: #FF753A;
+  --color-primary-border: #FF7733;
+  --color-primary-hover: rgba(255, 117, 58, 0.12);
+  --color-primary-light: rgba(255, 117, 58, 0.14);
+  --color-primary-glow: rgba(255, 117, 58, 0.22);
 
-  --color-border-light: #374151;
-  --color-border-medium: #1F2937;
-  --color-border-input: #374151;
+  --color-bg-primary: #14110F;
+  --color-bg-secondary: #1C1816;
+  --color-bg-tertiary: #25201C;
+  --color-bg-surface: #1C1816;
+  --color-bg-hover: rgba(255, 117, 58, 0.08);
 
-  --color-text-primary: #F8FAFC;
-  --color-text-secondary: #9CA3AF;
-  --color-text-muted: #6B7280;
-  --color-text-placeholder: #6B7280;
+  --color-border-light: #3A332E;
+  --color-border-medium: #2C2622;
+  --color-border-focus: #FF7733;
+  --color-border-input: #3A332E;
+  --color-border-checkbox: #8C827C;
 
-  --color-overlay-light: rgba(255, 255, 255, 0.08);
+  --color-text-primary: #FAF7F5;
+  --color-text-secondary: #B8ADA6;
+  --color-text-muted: #8C827C;
+  --color-text-link: #FF8A57;
+  --color-text-placeholder: #8C827C;
+  --color-text-inverse: #FFFFFF;
+
+  --color-error: #FF6B6B;
+  --color-error-bg: rgba(255, 107, 107, 0.12);
+  --color-success: #FF753A;
+  --color-success-bg: rgba(255, 119, 51, 0.14);
+
+  --color-overlay-light: rgba(255, 255, 255, 0.06);
   --color-overlay-medium: rgba(255, 255, 255, 0.1);
-  --color-overlay-dark: rgba(0, 0, 0, 0.3);
-  --color-mask: rgba(0, 0, 0, 0.5);
+  --color-overlay-dark: rgba(0, 0, 0, 0.35);
+  --color-mask: rgba(0, 0, 0, 0.6);
 
-  --shadow-1: 0 2px 6px rgba(0, 0, 0, 0.2);
-  --shadow-2: 0 4px 10px rgba(0, 0, 0, 0.3);
-  --shadow-3: 0 12px 40px rgba(0, 0, 0, 0.4);
-  --shadow-4: 0 24px 80px rgba(0, 0, 0, 0.5);
+  --shadow-1: 0 2px 8px rgba(0, 0, 0, 0.28);
+  --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.38);
+  --shadow-3: 0 12px 40px rgba(0, 0, 0, 0.45);
+  --shadow-4: 0 24px 80px rgba(0, 0, 0, 0.55);
 }
 
 /* ===== RESET & BASE ===== */
@@ -409,6 +424,8 @@ body {
 
 /* ---- Button ---- */
 .btn {
+  transition: all var(--transition-fast);
+
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -531,6 +548,13 @@ body {
   border: 1px solid var(--color-border-medium);
   border-radius: var(--radius-lg);
   overflow: hidden;
+  box-shadow: var(--shadow-1);
+  transition: box-shadow var(--transition-normal), border-color var(--transition-fast), transform var(--transition-fast);
+}
+
+.card:hover {
+  box-shadow: var(--shadow-2);
+  border-color: var(--color-border-light);
 }
 
 .card-header {
@@ -1040,6 +1064,7 @@ body {
   /* No hover transform to prevent scroll jank */
 }
 
+.dashboard-grid .card, .dashboard-grid a > .card { height: 100%; }
 .report-card:hover {
   box-shadow: var(--shadow-2);
   border-color: var(--color-border-light);

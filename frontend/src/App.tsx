@@ -35,18 +35,23 @@ import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, BarChart, Bar, XAxis
 function Header({ onMenuClick }: { onMenuClick: () => void }) {
   return (
     <header className="header">
-      <div className="flex items-center justify-between h-[60px] px-4 lg:px-6">
-        <div className="flex items-center gap-3 lg:hidden">
-          <Button variant="ghost" size="icon" onClick={onMenuClick} aria-label="Open menu">
-            <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <line x1="3" y1="6" x2="21" y2="6" />
-              <line x1="3" y1="12" x2="21" y2="12" />
-              <line x1="3" y1="18" x2="21" y2="18" />
-            </svg>
+      <div className="flex items-center justify-between h-[60px] px-4 lg:px-6 gap-4">
+        <div className="flex items-center gap-3">
+          <Button variant="ghost" size="icon" className="lg:hidden" onClick={onMenuClick} aria-label="Open menu">
+            <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="18" x2="21" y2="18" /></svg>
           </Button>
-          <Link to="/" className="flex items-center" aria-label="WikiScope Home">
+          <Link to="/" className="flex items-center lg:hidden" aria-label="WikiScope Home">
             <img src="/WikiScope.png" alt="WikiScope" style={{ height: '40px', width: 'auto', borderRadius: '10px', objectFit: 'contain', display: 'block' }} />
           </Link>
+          <div className="hidden lg:block">
+            <p className="text-sm font-semibold text-primary">WikiScope</p>
+            <p className="text-xs text-secondary">Wikimedia knowledge gap discovery</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <Link to="/reports"><Button variant="ghost" size="sm">Reports</Button></Link>
+          <Link to="/learn"><Button variant="ghost" size="sm">Learn</Button></Link>
+          <Link to="/create"><Button size="sm">Create Report</Button></Link>
         </div>
       </div>
     </header>

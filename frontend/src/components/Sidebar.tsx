@@ -117,35 +117,27 @@ interface SidebarProps {
 export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen, onMobileToggle, onMobileClose }) => {
   const location = useLocation()
   const { theme, toggleTheme } = useTheme()
+  const [collapsed, setCollapsed] = React.useState(() => localStorage.getItem('wikibridge_sidebar_collapsed') === '1')
+  React.useEffect(() => { localStorage.setItem('wikibridge_sidebar_collapsed', collapsed ? '1' : '0') }, [collapsed])
 
   return (
     <>
-      {/* Mobile overlay */}
-      <div
-        className={`sidebar-overlay ${isMobileOpen ? 'visible' : ''} lg:hidden`}
-        onClick={onMobileClose}
-        aria-hidden="true"
-      />
-
-      <aside
-        className="sidebar"
-        aria-label="Main navigation"
-      >
+      <div className={`sidebar-overlay ${isMobileOpen ? 'visible' : ''} lg:hidden`} onClick={onMobileClose} aria-hidden="true" />
+      <aside className={`sidebar ${collapsed ? 'collapsed' : ''}`} aria-label="Main navigation">
         <div className="flex flex-col h-full">
           {/* Logo & Toggle */}
           <div className="flex items-center justify-between px-4 py-3 border-b border-border-light" style={{ minHeight: '72px' }}>
             <Link to="/" className="flex items-center" aria-label="WikiScope Home">
               <img src="/WikiScope.png" alt="WikiScope" style={{ height: '48px', width: 'auto', borderRadius: '10px', objectFit: 'contain', display: 'block' }} className="flex-shrink-0" />
             </Link>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="lg:hidden"
-              onClick={onMobileToggle}
-              aria-label={isMobileOpen ? 'Close sidebar' : 'Open sidebar'}
-            >
-              {isMobileOpen ? <ChevronLeftIcon className="h-6 w-6" /> : <ChevronRightIcon className="h-6 w-6" />}
-            </Button>
+            <div className="flex items-center gap-1">
+              <Button variant="ghost" size="icon" className="hidden lg:inline-flex" onClick={() => setCollapsed(c => !c)} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
+                {collapsed ? <ChevronRightIcon className="h-5 w-5" /> : <ChevronLeftIcon className="h-5 w-5" />}
+              </Button>
+              <Button variant="ghost" size="icon" className="lg:hidden" onClick={onMobileToggle} aria-label={isMobileOpen ? 'Close sidebar' : 'Open sidebar'}>
+                {isMobileOpen ? <ChevronLeftIcon className="h-6 w-6" /> : <ChevronRightIcon className="h-6 w-6" />}
+              </Button>
+            </div>
           </div>
 
           {/* Navigation */}
@@ -175,42 +167,20 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen, onMobileToggle, 
           </nav>
 
           {/* Footer - Theme Toggle */}
-          <div className="p-4 border-t border-border-light">
-            <div className="flex items-center justify-between">
-              <span className="sidebar-section-title" style={{
-                fontSize: '12px',
-                fontWeight: 500,
-                color: 'var(--color-text-muted)',
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-              }}>
-                Appearance
+          <div className="p-3 border-t border-border-light">
+            <button
+              onClick={toggleTheme}
+              className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-border-light bg-bg-tertiary hover:bg-bg-hover"
+              aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+              title={theme === 'light' ? 'Dark mode' : 'Light mode'}
+              data-tour="theme-toggle"
+            >
+              <span className="flex items-center gap-2 text-sm text-primary">
+                {theme === 'light' ? <MoonIcon className="h-5 w-5" /> : <SunIcon className="h-5 w-5" />}
+                <span className="nav-text">{theme === 'light' ? 'Dark mode' : 'Light mode'}</span>
               </span>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={toggleTheme}
-                aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
-                title={theme === 'light' ? 'Dark mode' : 'Light mode'}
-                data-tour="theme-toggle"
-              >
-                {theme === 'light' ? (
-                  <MoonIcon className="h-6 w-6 transition-transform hover:rotate-90" />
-                ) : (
-                  <SunIcon className="h-6 w-6 transition-transform hover:-rotate-90" />
-                )}
-              </Button>
-            </div>
-            <div style={{
-              marginTop: '12px',
-              padding: '8px 12px',
-              borderRadius: '8px',
-              background: 'var(--color-bg-tertiary)',
-            }}>
-              <p style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
-                {theme === 'light' ? 'Light mode active' : 'Dark mode active'}
-              </p>
-            </div>
+              <span className="text-xs text-secondary nav-text">{theme === 'light' ? 'Off' : 'On'}</span>
+            </button>
           </div>
         </div>
       </aside>
