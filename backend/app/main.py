@@ -60,6 +60,23 @@ async def debug_db():
         "sessionlocal_created": SessionLocal is not None,
     }
 
+@app.get("/__debug/test-report/{report_id}")
+async def debug_test_report(report_id: str):
+    from app.database import SessionLocal, ReportORM
+    from app.repositories import report_orm_to_response
+    session = SessionLocal()
+    try:
+        orm = session.get(ReportORM, report_id)
+        if not orm:
+            return {"error": "Report not found"}
+        result = report_orm_to_response(orm)
+        return result.model_dump()
+    except Exception as e:
+        import traceback
+        return {"error": str(e), "traceback": traceback.format_exc()}
+    finally:
+        session.close()
+
 @app.get("/__debug/test")
 async def debug_test():
     return {"ok": True, "commit": GIT_COMMIT}
